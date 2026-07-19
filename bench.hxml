@@ -1,3 +1,4 @@
 -cp benchmarks
+-cp src
 -main Bench
 -lib why-benchkit

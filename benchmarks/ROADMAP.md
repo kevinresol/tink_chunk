@@ -63,7 +63,7 @@ Work **one chunk at a time**. Use that chunk’s checklist and log only; leave o
 
 | Chunk | Focus | Status |
 |-------|--------|--------|
-| **0** | Fixtures + entry | ☐ |
+| **0** | Fixtures + entry | ☑ |
 | **1** | Construction / concat | ☐ |
 | **2** | Slice / zero-copy | ☐ |
 | **3** | Materialization | ☐ |
@@ -93,20 +93,21 @@ Mark a chunk **done** (☑) only after both impl and review checklists are compl
 ### Checklist
 
 **Impl**
-- [ ] Fixture helpers added (sizes + contiguous / compound)
-- [ ] `Runner.run([...])` shell in place; placeholders removed
-- [ ] `bench.hxml` includes `-cp src` (+ needed libs)
+- [x] Fixture helpers added (sizes + contiguous / compound)
+- [x] `Runner.run([...])` shell in place; placeholders removed
+- [x] `bench.hxml` includes `-cp src` (+ needed libs)
 
 **Review**
-- [ ] Fixtures usable by later chunks; compound depth adequate
-- [ ] Entry compiles / runs on at least one target
-- [ ] No timing/reporter reimplementation
+- [x] Fixtures usable by later chunks; compound depth adequate
+- [x] Entry compiles / runs on at least one target
+- [x] No timing/reporter reimplementation
 
 ### Agent log
 
 | When | Agent | Role (impl/review) | Notes |
 |------|-------|--------------------|-------|
-| | | | |
+| 2026-07-19 | impl | impl | Fixtures (64/4K/1M, contiguous + compound≥128 leaves); Runner.run([]); -cp src; placeholders removed |
+| 2026-07-19 | review | review | Passed: sizes/contiguous/compound OK; flatten hit for ≥128 parts (ends depth~29); Runner.run([]) smoke on interp; bench.hxml -cp src + why-benchkit; no framework reimpl |
 
 ---
 
