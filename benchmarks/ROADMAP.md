@@ -1,0 +1,375 @@
+# tink_chunk Benchmark Suite Roadmap
+
+Roadmap for benchmarking **tink_chunk** with **why-benchkit** (already wired via [`bench.hxml`](../bench.hxml) and [`haxe_libraries/why-benchkit.hxml`](../haxe_libraries/why-benchkit.hxml)).
+
+This suite must **not** reimplement timing, reporting, or multi-target orchestration.
+
+## Goals
+
+- Measure hot paths that justify the zero-copy design (concat / slice vs materialization).
+- Produce results **per supported Haxe target** via why-benchkit’s host runner.
+- Always print a console summary; optionally emit JSON through the CLI (`--json` / `--json-dir`).
+- Gate Node-only Buffer benches behind `#if nodejs` (compiled only on the `node` target).
+
+## Dependency
+
+- **why-benchkit** (lix path dep)
+- this repo’s [`src/`](../src/) (tink_chunk), via `-cp src` in `bench.hxml` (add when implementing)
+
+## Supported targets
+
+why-benchkit host names aligned with CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)):
+
+`interp`, `neko`, `python`, `node`, `lua`, `cpp`, `jvm`
+
+(`js` exists in why-benchkit but is out of the default matrix for this suite.)
+
+## Run
+
+```bash
+lix run why-benchkit run --targets interp,neko,python,node,lua,cpp,jvm --json-dir=bench-out
+```
+
+Single-target example:
+
+```bash
+lix run why-benchkit run --targets node --json-dir=bench-out
+```
+
+## Agent workflow
+
+Each **chunk** below is one implement pass + one review pass (separate agents).
+
+Work **one chunk at a time**. Use that chunk’s checklist and log only; leave other chunks untouched.
+
+### Impl instructions
+
+- Put suites in [`Bench.hx`](Bench.hx); register with `Runner.run([new Suite(), …])` (array literal required).
+- Use `@:name`, `@:warmup`, `@:iterations` on suite classes / methods.
+- **Return a value** from every bench body so DCE cannot erase work.
+- Gate `ofBuffer` / `toBuffer` with `#if nodejs`.
+- Do not reimplement timing or reporters.
+- Ensure `bench.hxml` includes `-cp src` (and any needed libs) so Chunk compiles.
+- Check off impl items in the chunk checklist; append a line to that chunk’s **Agent log**.
+
+### Review instructions
+
+- Confirm ops match the chunk ops list; fixtures cover contiguous vs compound where required.
+- Confirm returns are non-trivial; metadata present; Node gates correct.
+- Confirm no framework reimplementation; `bench.hxml` classpath still includes `src/` + why-benchkit.
+- Check off review items in the chunk checklist; append a line to that chunk’s **Agent log**.
+
+### Progress overview
+
+| Chunk | Focus | Status |
+|-------|--------|--------|
+| **0** | Fixtures + entry | ☐ |
+| **1** | Construction / concat | ☐ |
+| **2** | Slice / zero-copy | ☐ |
+| **3** | Materialization | ☐ |
+| **4** | Byte access | ☐ |
+| **5** | Cursor / seek | ☐ |
+| **6** | ChunkTools | ☐ |
+| **7** | Equality | ☐ |
+| **8** | Docs / verify | ☐ |
+
+Mark a chunk **done** (☑) only after both impl and review checklists are complete.
+
+**Later (not agent chunks yet):** optional CI job uploading JSON; optional baseline vs raw `haxe.io.Bytes`.
+
+---
+
+## Chunk 0 — Fixtures + entry
+
+**Deliverable:** Shared fixture helpers (64 B / 4 KiB / 1 MiB; contiguous vs deep compound); `Runner.run([...])` shell; remove placeholders.
+
+### Ops
+
+- Fixture helpers for fixed sizes: 64 B, 4 KiB, 1 MiB
+- Contiguous vs deep compound fixtures (depth ≥ 100 flatten path in [`CompoundChunk.hx`](../src/tink/chunk/CompoundChunk.hx) where relevant)
+- `Runner.run([…])` entry shell in [`Bench.hx`](Bench.hx); remove placeholders
+- Ensure `bench.hxml` has `-cp src` so Chunk compiles
+
+### Checklist
+
+**Impl**
+- [ ] Fixture helpers added (sizes + contiguous / compound)
+- [ ] `Runner.run([...])` shell in place; placeholders removed
+- [ ] `bench.hxml` includes `-cp src` (+ needed libs)
+
+**Review**
+- [ ] Fixtures usable by later chunks; compound depth adequate
+- [ ] Entry compiles / runs on at least one target
+- [ ] No timing/reporter reimplementation
+
+### Agent log
+
+| When | Agent | Role (impl/review) | Notes |
+|------|-------|--------------------|-------|
+| | | | |
+
+---
+
+## Chunk 1 — Construction / concat
+
+**Deliverable:** `ofBytes` / `ofString`; many-small `concat`/`&`; `join`; `#if nodejs` `ofBuffer`.
+
+### Ops
+
+- `Chunk.ofBytes` / `ofString` for fixed sizes (64 B, 4 KiB, 1 MiB)
+- Repeated `concat` / `&` of many small chunks (tree growth; depth ≥ 100 flatten in [`CompoundChunk.hx`](../src/tink/chunk/CompoundChunk.hx))
+- `Chunk.join` over N chunks
+- **Node-only:** `Chunk.ofBuffer` vs `ofBytes`
+
+### Checklist
+
+**Impl**
+- [ ] `ofBytes` / `ofString` benches for fixture sizes
+- [ ] Many-small `concat` / `&` bench
+- [ ] `join` bench
+- [ ] `#if nodejs` `ofBuffer` bench
+- [ ] Suites registered; every body returns a value
+
+**Review**
+- [ ] Ops match list; contiguous vs compound covered where needed
+- [ ] Returns non-trivial; metadata present; Node gate correct
+- [ ] No framework reimplementation; classpath OK
+
+### Agent log
+
+| When | Agent | Role (impl/review) | Notes |
+|------|-------|--------------------|-------|
+| | | | |
+
+---
+
+## Chunk 2 — Slice / zero-copy
+
+**Deliverable:** `slice`/`sub` contiguous vs compound; slice-then-concat.
+
+### Ops
+
+- `slice` / `sub` on contiguous vs compound (many slices, no materialize)
+- Slice-then-concat patterns (typical streaming use)
+
+### Checklist
+
+**Impl**
+- [ ] Contiguous `slice` / `sub` benches
+- [ ] Compound `slice` / `sub` benches
+- [ ] Slice-then-concat benches
+- [ ] Suites registered; every body returns a value
+
+**Review**
+- [ ] Ops match list; contiguous vs compound covered
+- [ ] Returns non-trivial; metadata present
+- [ ] No framework reimplementation; classpath OK
+
+### Agent log
+
+| When | Agent | Role (impl/review) | Notes |
+|------|-------|--------------------|-------|
+| | | | |
+
+---
+
+## Chunk 3 — Materialization
+
+**Deliverable:** `toBytes` / `toString` / `toHex` / `blitTo` contiguous vs compound; `#if nodejs` `toBuffer`.
+
+### Ops
+
+- `toBytes`, `toString`, `toHex`, `blitTo` on contiguous vs compound (flatten cost)
+- **Node-only:** `toBuffer`
+
+### Checklist
+
+**Impl**
+- [ ] Contiguous materialization benches (`toBytes` / `toString` / `toHex` / `blitTo`)
+- [ ] Compound materialization benches (same ops)
+- [ ] `#if nodejs` `toBuffer` bench
+- [ ] Suites registered; every body returns a value
+
+**Review**
+- [ ] Ops match list; contiguous vs compound covered
+- [ ] Returns non-trivial; metadata present; Node gate correct
+- [ ] No framework reimplementation; classpath OK
+
+### Agent log
+
+| When | Agent | Role (impl/review) | Notes |
+|------|-------|--------------------|-------|
+| | | | |
+
+---
+
+## Chunk 4 — Byte access
+
+**Deliverable:** `getByte`/`[]`, `iterator()`, `cursor()`+`next()` full scans.
+
+### Ops
+
+- Indexed `getByte` / `[]` over full length
+- `iterator()` full scan
+- `cursor()` + `next()` full scan
+
+### Checklist
+
+**Impl**
+- [ ] Indexed `getByte` / `[]` full-scan benches
+- [ ] `iterator()` full-scan bench
+- [ ] `cursor()` + `next()` full-scan bench
+- [ ] Suites registered; every body returns a value
+
+**Review**
+- [ ] Ops match list; fixtures cover contiguous vs compound where required
+- [ ] Returns non-trivial; metadata present
+- [ ] No framework reimplementation; classpath OK
+
+### Agent log
+
+| When | Agent | Role (impl/review) | Notes |
+|------|-------|--------------------|-------|
+| | | | |
+
+---
+
+## Chunk 5 — Cursor / seek
+
+**Deliverable:** `moveTo`/`moveBy`; `seek` short/long needles; sweep/flush/prune sequences.
+
+### Ops
+
+- `moveTo` / `moveBy` across compound boundaries
+- `seek` for a delimiter (short and long needles) via [`Seekable`](../src/tink/chunk/Seekable.hx)
+- `sweep` / `sweepTo` / `flush` / `prune` — representative sequences from [`CursorTest.hx`](../tests/CursorTest.hx)
+
+### Checklist
+
+**Impl**
+- [ ] `moveTo` / `moveBy` benches across compound boundaries
+- [ ] `seek` short-needle and long-needle benches
+- [ ] `sweep` / `sweepTo` / `flush` / `prune` sequence benches
+- [ ] Suites registered; every body returns a value
+
+**Review**
+- [ ] Ops match list; sequences reflect CursorTest patterns
+- [ ] Returns non-trivial; metadata present
+- [ ] No framework reimplementation; classpath OK
+
+### Agent log
+
+| When | Agent | Role (impl/review) | Notes |
+|------|-------|--------------------|-------|
+| | | | |
+
+---
+
+## Chunk 6 — ChunkTools
+
+**Deliverable:** LE read/write loop; `readNullTerminatedString`; `lpad`/`rpad`.
+
+### Ops
+
+From [`ChunkTools.hx`](../src/tink/chunk/ChunkTools.hx):
+
+- Read/write LE integers in a tight loop (`UInt8` … `Int32`, `Double`)
+- `readNullTerminatedString`
+- `lpad` / `rpad`
+
+### Checklist
+
+**Impl**
+- [ ] LE read/write loop benches
+- [ ] `readNullTerminatedString` bench
+- [ ] `lpad` / `rpad` benches
+- [ ] Suites registered; every body returns a value
+
+**Review**
+- [ ] Ops match list
+- [ ] Returns non-trivial; metadata present
+- [ ] No framework reimplementation; classpath OK
+
+### Agent log
+
+| When | Agent | Role (impl/review) | Notes |
+|------|-------|--------------------|-------|
+| | | | |
+
+---
+
+## Chunk 7 — Equality
+
+**Deliverable:** Chunk/Chunk and Chunk/Bytes `==`.
+
+### Ops
+
+- `==` Chunk/Chunk and Chunk/Bytes (currently goes through `toString()` in [`Chunk.hx`](../src/tink/Chunk.hx))
+
+### Checklist
+
+**Impl**
+- [ ] Chunk/Chunk `==` bench
+- [ ] Chunk/Bytes `==` bench
+- [ ] Suites registered; every body returns a value
+
+**Review**
+- [ ] Ops match list
+- [ ] Returns non-trivial; metadata present
+- [ ] No framework reimplementation; classpath OK
+
+### Agent log
+
+| When | Agent | Role (impl/review) | Notes |
+|------|-------|--------------------|-------|
+| | | | |
+
+---
+
+## Chunk 8 — Docs / verify
+
+**Deliverable:** Execute matrix; note console + `bench-out/` layout in agent log.
+
+### Ops
+
+- Run full matrix (see **Run** above)
+- Confirm console summary shape (sketch below)
+- Record `bench-out/` layout / paths in this chunk’s log
+
+### Checklist
+
+**Impl**
+- [ ] Full matrix executed (`interp`, `neko`, `python`, `node`, `lua`, `cpp`, `jvm`)
+- [ ] Console summary verified
+- [ ] JSON under `bench-out/` noted in log
+
+**Review**
+- [ ] All prior chunks marked done in progress overview
+- [ ] Log notes console + `bench-out/` layout clearly
+- [ ] No unexpected failures / missing targets
+
+### Agent log
+
+| When | Agent | Role (impl/review) | Notes |
+|------|-------|--------------------|-------|
+| | | | |
+
+---
+
+## Console summary sketch
+
+```
+tink_chunk benchmarks — target: node
+  concat.manySmall          12.3 ms   81234 ops/s
+  slice.compound            ...
+  blitTo.compound           ...
+  cursor.seek.delimiter     ...
+  ...
+Wrote bench-out/<rev>/<haxe>/<target>.json
+```
+
+## Out of scope for suite v1
+
+- Implementing why-benchkit inside this repo.
+- Browser-only APIs (`Uint8Array` / `Blob`) unless a js browser runner is added later.
+- CI artifact upload and raw `Bytes` baseline (later).

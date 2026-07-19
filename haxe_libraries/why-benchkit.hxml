@@ -1,0 +1,8 @@
+# @run: haxelib run-dir why-benchkit "${SCOPE_DIR}/../why-benchkit"
+-lib travix
+-lib tink_cli
+-lib hx3compat
+-lib why-unit
+-cp ${SCOPE_DIR}/../why-benchkit/src
+-D why-benchkit=0.0.1
+--macro Sys.println("haxe_libraries/why-benchkit.hxml:6: [Warning] Using dev version of library why-benchkit")

@@ -1,0 +1,3 @@
+-cp benchmarks
+-main Bench
+-lib why-benchkit
