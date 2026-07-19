@@ -11,6 +11,7 @@ class Bench {
 			new ConcatSuite(),
 			new SliceSuite(),
 			new MaterializationSuite(),
+			new ByteAccessSuite(),
 			#if nodejs
 			new BufferSuite(),
 			#end
@@ -414,4 +415,101 @@ class MaterializationSuite {
 	public function compoundToBuffer():Int
 		return compound.toBuffer().length;
 	#end
+}
+
+/**
+	Full-length byte scans via indexed `getByte`/`[]`, `iterator()`,
+	and `cursor()`+`next()` on contiguous vs compound (4 KiB).
+**/
+@:name("byteAccess")
+class ByteAccessSuite {
+	final contig:Chunk;
+	final compound:Chunk;
+
+	public function new() {
+		contig = Fixtures.contiguous(Fixtures.SIZE_4K);
+		compound = Fixtures.compound(Fixtures.SIZE_4K);
+	}
+
+	@:name("contiguous.getByte")
+	@:warmup(50)
+	@:iterations(2000)
+	public function contiguousGetByte():Int
+		return scanGetByte(contig);
+
+	@:name("contiguous.arrayAccess")
+	@:warmup(50)
+	@:iterations(2000)
+	public function contiguousArrayAccess():Int
+		return scanArrayAccess(contig);
+
+	@:name("compound.getByte")
+	@:warmup(20)
+	@:iterations(500)
+	public function compoundGetByte():Int
+		return scanGetByte(compound);
+
+	@:name("compound.arrayAccess")
+	@:warmup(20)
+	@:iterations(500)
+	public function compoundArrayAccess():Int
+		return scanArrayAccess(compound);
+
+	@:name("contiguous.iterator")
+	@:warmup(50)
+	@:iterations(2000)
+	public function contiguousIterator():Int
+		return scanIterator(contig);
+
+	@:name("compound.iterator")
+	@:warmup(50)
+	@:iterations(1000)
+	public function compoundIterator():Int
+		return scanIterator(compound);
+
+	@:name("contiguous.cursor")
+	@:warmup(50)
+	@:iterations(2000)
+	public function contiguousCursor():Int
+		return scanCursor(contig);
+
+	@:name("compound.cursor")
+	@:warmup(50)
+	@:iterations(1000)
+	public function compoundCursor():Int
+		return scanCursor(compound);
+
+	static function scanGetByte(c:Chunk):Int {
+		var sum = 0;
+		final len = c.length;
+		for (i in 0...len)
+			sum += c.getByte(i);
+		return sum;
+	}
+
+	static function scanArrayAccess(c:Chunk):Int {
+		var sum = 0;
+		final len = c.length;
+		for (i in 0...len)
+			sum += c[i];
+		return sum;
+	}
+
+	static function scanIterator(c:Chunk):Int {
+		var sum = 0;
+		for (b in c)
+			sum += b;
+		return sum;
+	}
+
+	static function scanCursor(c:Chunk):Int {
+		final cur = c.cursor();
+		var sum = 0;
+		if (cur.length == 0)
+			return 0;
+		do {
+			sum += cur.currentByte;
+		} while (cur.next());
+		return sum;
+	}
 }

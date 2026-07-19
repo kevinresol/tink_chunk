@@ -67,7 +67,7 @@ Work **one chunk at a time**. Use that chunk’s checklist and log only; leave o
 | **1** | Construction / concat | ☑ |
 | **2** | Slice / zero-copy | ☑ |
 | **3** | Materialization | ☑ |
-| **4** | Byte access | ☐ |
+| **4** | Byte access | ☑ |
 | **5** | Cursor / seek | ☐ |
 | **6** | ChunkTools | ☐ |
 | **7** | Equality | ☐ |
@@ -220,21 +220,22 @@ Mark a chunk **done** (☑) only after both impl and review checklists are compl
 ### Checklist
 
 **Impl**
-- [ ] Indexed `getByte` / `[]` full-scan benches
-- [ ] `iterator()` full-scan bench
-- [ ] `cursor()` + `next()` full-scan bench
-- [ ] Suites registered; every body returns a value
+- [x] Indexed `getByte` / `[]` full-scan benches
+- [x] `iterator()` full-scan bench
+- [x] `cursor()` + `next()` full-scan bench
+- [x] Suites registered; every body returns a value
 
 **Review**
-- [ ] Ops match list; fixtures cover contiguous vs compound where required
-- [ ] Returns non-trivial; metadata present
-- [ ] No framework reimplementation; classpath OK
+- [x] Ops match list; fixtures cover contiguous vs compound where required
+- [x] Returns non-trivial; metadata present
+- [x] No framework reimplementation; classpath OK
 
 ### Agent log
 
 | When | Agent | Role (impl/review) | Notes |
 |------|-------|--------------------|-------|
-| | | | |
+| 2026-07-19 | impl | impl | ByteAccessSuite: contig/compound getByte+[]/iterator/cursor+next full scans (4K); registered; returns byte sums; smoke interp OK |
+| 2026-07-19 | review | review | Passed: ops match (contig/compound getByte+[]/iterator/cursor+next full scans @4K); returns byte sums; @:name/@:warmup/@:iterations; no Node ops; Runner only; bench.hxml -cp src + why-benchkit; smoke interp OK. Note: `[]`≡`getByte` same method (near-identical timings); compound indexed ~50× slower |
 
 ---
 
