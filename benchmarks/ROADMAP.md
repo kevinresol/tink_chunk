@@ -68,7 +68,7 @@ Work **one chunk at a time**. Use that chunk’s checklist and log only; leave o
 | **2** | Slice / zero-copy | ☑ |
 | **3** | Materialization | ☑ |
 | **4** | Byte access | ☑ |
-| **5** | Cursor / seek | ☐ |
+| **5** | Cursor / seek | ☑ |
 | **6** | ChunkTools | ☐ |
 | **7** | Equality | ☐ |
 | **8** | Docs / verify | ☐ |
@@ -252,21 +252,22 @@ Mark a chunk **done** (☑) only after both impl and review checklists are compl
 ### Checklist
 
 **Impl**
-- [ ] `moveTo` / `moveBy` benches across compound boundaries
-- [ ] `seek` short-needle and long-needle benches
-- [ ] `sweep` / `sweepTo` / `flush` / `prune` sequence benches
-- [ ] Suites registered; every body returns a value
+- [x] `moveTo` / `moveBy` benches across compound boundaries
+- [x] `seek` short-needle and long-needle benches
+- [x] `sweep` / `sweepTo` / `flush` / `prune` sequence benches
+- [x] Suites registered; every body returns a value
 
 **Review**
-- [ ] Ops match list; sequences reflect CursorTest patterns
-- [ ] Returns non-trivial; metadata present
-- [ ] No framework reimplementation; classpath OK
+- [x] Ops match list; sequences reflect CursorTest patterns
+- [x] Returns non-trivial; metadata present
+- [x] No framework reimplementation; classpath OK
 
 ### Agent log
 
 | When | Agent | Role (impl/review) | Notes |
 |------|-------|--------------------|-------|
-| | | | |
+| 2026-07-19 | impl | impl | CursorSuite: compound moveTo/moveBy (4K, 32B leaf stride across 128 parts); seek.shortNeedle (`\r\n`×8) + seek.longNeedle (52-char alphabet×4); sweep/sweepTo/flush/prune sequences on compound; registered; returns pos sums / seek lengths / swept lengths / prune counts; smoke interp OK |
+| 2026-07-19 | review | review | Passed: ops match (compound moveTo/moveBy @32B leaf; seek short `\r\n` + long alphabet via Seekable; sweep/sweepTo/flush/prune on compound); CursorTest-style sweep then sweepTo; returns pos/length/count sums; @:name/@:warmup/@:iterations; no Node ops; Runner only; bench.hxml -cp src + why-benchkit; smoke interp OK. Note: sweep/sweepTo slow (~227 ops/s) via right().slice — expected |
 
 ---
 

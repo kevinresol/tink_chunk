@@ -12,6 +12,7 @@ class Bench {
 			new SliceSuite(),
 			new MaterializationSuite(),
 			new ByteAccessSuite(),
+			new CursorSuite(),
 			#if nodejs
 			new BufferSuite(),
 			#end
@@ -511,5 +512,164 @@ class ByteAccessSuite {
 			sum += cur.currentByte;
 		} while (cur.next());
 		return sum;
+	}
+}
+
+/**
+	Cursor seek / movement: `moveTo`/`moveBy` across compound leaf boundaries,
+	`seek` short and long needles, and sweep/flush/prune sequences
+	(patterns from CursorTest).
+**/
+@:name("cursor")
+class CursorSuite {
+	/** Exact leaf width for `Fixtures.compound(SIZE_4K)` (4096 / 128). */
+	static inline var LEAF = 32;
+
+	static inline var SHORT_NEEDLE = "\r\n";
+	static inline var LONG_NEEDLE = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+	final compound:Chunk;
+	final seekShortData:Chunk;
+	final seekLongData:Chunk;
+
+	public function new() {
+		compound = Fixtures.compound(Fixtures.SIZE_4K);
+		seekShortData = seekFixture(SHORT_NEEDLE, 8);
+		seekLongData = seekFixture(LONG_NEEDLE, 4);
+	}
+
+	/**
+		Noise segments separated by `needle`, left-folded so the cursor
+		sees compound part boundaries while seeking.
+	**/
+	static function seekFixture(needle:String, hits:Int):Chunk {
+		final noiseLen = 256;
+		var acc = Chunk.EMPTY;
+		for (i in 0...hits) {
+			acc = acc & noiseChunk(noiseLen, i) & Chunk.ofString(needle);
+		}
+		acc = acc & noiseChunk(noiseLen, hits);
+		return acc;
+	}
+
+	static function noiseChunk(len:Int, salt:Int):Chunk {
+		final b = Bytes.alloc(len);
+		for (i in 0...len) {
+			// Avoid CR/LF and alphabet bytes used as needles.
+			b.set(i, 0x80 + ((i + salt) & 0x7f));
+		}
+		return Chunk.ofBytes(b);
+	}
+
+	@:name("compound.moveTo")
+	@:warmup(50)
+	@:iterations(5000)
+	public function compoundMoveTo():Int {
+		final cur = compound.cursor();
+		var sum = 0;
+		// Mid-leaf then next leaf start — crosses every compound boundary.
+		var pos = LEAF >> 1;
+		final len = compound.length;
+		while (pos < len) {
+			sum += cur.moveTo(pos);
+			pos += LEAF;
+		}
+		return sum;
+	}
+
+	@:name("compound.moveBy")
+	@:warmup(50)
+	@:iterations(5000)
+	public function compoundMoveBy():Int {
+		final cur = compound.cursor();
+		var sum = 0;
+		// Exact leaf stride: each step lands on the next part boundary.
+		while (cur.currentPos + LEAF < cur.length)
+			sum += cur.moveBy(LEAF);
+		return sum + cur.currentPos;
+	}
+
+	@:name("seek.shortNeedle")
+	@:warmup(50)
+	@:iterations(5000)
+	public function seekShortNeedle():Int
+		return seekAll(seekShortData, SHORT_NEEDLE);
+
+	@:name("seek.longNeedle")
+	@:warmup(50)
+	@:iterations(2000)
+	public function seekLongNeedle():Int
+		return seekAll(seekLongData, LONG_NEEDLE);
+
+	@:name("sweep")
+	@:warmup(50)
+	@:iterations(2000)
+	public function sweepSeq():Int {
+		final cur = compound.cursor();
+		var sum = 0;
+		final win = 64;
+		while (cur.currentPos + win <= cur.length)
+			sum += cur.sweep(win).length;
+		return sum;
+	}
+
+	@:name("sweepTo")
+	@:warmup(50)
+	@:iterations(2000)
+	public function sweepToSeq():Int {
+		// CursorTest: sweep then sweepTo — carve forward by absolute positions.
+		final cur = compound.cursor();
+		var sum = 0;
+		var target = 64;
+		final len = cur.length;
+		while (target < len) {
+			sum += cur.sweepTo(target).length;
+			target += 64;
+		}
+		return sum;
+	}
+
+	@:name("flush")
+	@:warmup(50)
+	@:iterations(2000)
+	public function flushSeq():Int {
+		// Streaming: advance, flush left (returns removed + prune).
+		final cur = compound.cursor();
+		var sum = 0;
+		final step = 128;
+		while (cur.length > step) {
+			cur.moveTo(step);
+			sum += cur.flush().length;
+		}
+		return sum + cur.length;
+	}
+
+	@:name("prune")
+	@:warmup(50)
+	@:iterations(2000)
+	public function pruneSeq():Int {
+		final cur = compound.cursor();
+		var count = 0;
+		final step = 128;
+		while (cur.length > step) {
+			cur.moveTo(step);
+			cur.prune();
+			count++;
+		}
+		return count + cur.length;
+	}
+
+	static function seekAll(data:Chunk, needle:String):Int {
+		final cur = data.cursor();
+		var sum = 0;
+		while (true) {
+			switch cur.seek(needle) {
+				case Some(v):
+					sum += v.length;
+				case None:
+					break;
+			}
+		}
+		return sum + cur.length;
 	}
 }
