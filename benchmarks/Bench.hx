@@ -2,7 +2,10 @@ package;
 
 import haxe.io.Bytes;
 import tink.Chunk;
+import tink.chunk.ChunkTools;
 import why.benchkit.Runner;
+
+using tink.chunk.ChunkTools;
 
 class Bench {
 	public static function main():Void {
@@ -13,6 +16,7 @@ class Bench {
 			new MaterializationSuite(),
 			new ByteAccessSuite(),
 			new CursorSuite(),
+			new ChunkToolsSuite(),
 			#if nodejs
 			new BufferSuite(),
 			#end
@@ -672,4 +676,115 @@ class CursorSuite {
 		}
 		return sum + cur.length;
 	}
+}
+
+/**
+	ChunkTools: LE integer/double read/write loops, null-terminated strings,
+	and `lpad`/`rpad` (concat growth to a target length).
+**/
+@:name("chunkTools")
+class ChunkToolsSuite {
+	/** Bytes covered per LE read stride (Double width; fits all smaller types). */
+	static inline var LE_STRIDE = 8;
+	/** Write-loop repetitions per bench iteration. */
+	static inline var WRITE_REPS = 256;
+	/** Pad from this size up to `PAD_TARGET`. */
+	static inline var PAD_BASE_LEN = 16;
+	static inline var PAD_TARGET = Fixtures.SIZE_4K;
+
+	final leData:Chunk;
+	final cstrings:Chunk;
+	final padBase:Chunk;
+	final pad:Chunk;
+	final cstringOffsets:Array<Int>;
+
+	public function new() {
+		leData = Fixtures.contiguous(Fixtures.SIZE_4K);
+		final built = buildCstrings(64);
+		cstrings = built.chunk;
+		cstringOffsets = built.offsets;
+		padBase = Fixtures.contiguous(PAD_BASE_LEN);
+		pad = Fixtures.contiguous(1);
+	}
+
+	/**
+		`count` null-terminated ASCII payloads left-folded into one chunk;
+		returns start offsets for each string.
+	**/
+	static function buildCstrings(count:Int):{chunk:Chunk, offsets:Array<Int>} {
+		var acc = Chunk.EMPTY;
+		final offsets = [];
+		var pos = 0;
+		for (i in 0...count) {
+			offsets.push(pos);
+			final payload = Chunk.ofString("payload" + i);
+			acc = acc & payload & ChunkTools.writeUInt8(0);
+			pos += payload.length + 1;
+		}
+		return {chunk: acc, offsets: offsets};
+	}
+
+	@:name("read.le")
+	@:warmup(50)
+	@:iterations(2000)
+	public function readLe():Int {
+		// Tight loop over UInt8…Int32 + Double at 8-byte strides.
+		// Note: readDoubleLE currently ignores `offset` (always reads 0/4);
+		// still called each stride so the API path is measured.
+		var sum = 0;
+		var pos = 0;
+		final len = leData.length;
+		while (pos + LE_STRIDE <= len) {
+			sum += leData.readUInt8(pos);
+			sum += leData.readInt8(pos);
+			sum += leData.readUInt16LE(pos);
+			sum += leData.readInt16LE(pos);
+			sum += leData.readUInt24LE(pos);
+			sum += leData.readInt24LE(pos);
+			sum += leData.readInt32LE(pos);
+			sum += Std.int(leData.readDoubleLE(pos));
+			pos += LE_STRIDE;
+		}
+		return sum;
+	}
+
+	@:name("write.le")
+	@:warmup(50)
+	@:iterations(2000)
+	public function writeLe():Int {
+		var sum = 0;
+		for (i in 0...WRITE_REPS) {
+			sum += i.writeUInt8().length;
+			sum += i.writeInt8().length;
+			sum += i.writeUInt16LE().length;
+			sum += i.writeInt16LE().length;
+			sum += i.writeUInt24LE().length;
+			sum += i.writeInt24LE().length;
+			sum += i.writeInt32LE().length;
+			sum += (i * 1.5).writeDoubleLE().length;
+		}
+		return sum;
+	}
+
+	@:name("readNullTerminatedString")
+	@:warmup(50)
+	@:iterations(5000)
+	public function readNullTerminatedString():Int {
+		var sum = 0;
+		for (off in cstringOffsets)
+			sum += cstrings.readNullTerminatedString(off).length;
+		return sum;
+	}
+
+	@:name("lpad")
+	@:warmup(50)
+	@:iterations(2000)
+	public function lpad():Int
+		return padBase.lpad(pad, PAD_TARGET).length;
+
+	@:name("rpad")
+	@:warmup(50)
+	@:iterations(2000)
+	public function rpad():Int
+		return padBase.rpad(pad, PAD_TARGET).length;
 }

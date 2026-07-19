@@ -69,7 +69,7 @@ Work **one chunk at a time**. Use that chunk’s checklist and log only; leave o
 | **3** | Materialization | ☑ |
 | **4** | Byte access | ☑ |
 | **5** | Cursor / seek | ☑ |
-| **6** | ChunkTools | ☐ |
+| **6** | ChunkTools | ☑ |
 | **7** | Equality | ☐ |
 | **8** | Docs / verify | ☐ |
 
@@ -286,21 +286,22 @@ From [`ChunkTools.hx`](../src/tink/chunk/ChunkTools.hx):
 ### Checklist
 
 **Impl**
-- [ ] LE read/write loop benches
-- [ ] `readNullTerminatedString` bench
-- [ ] `lpad` / `rpad` benches
-- [ ] Suites registered; every body returns a value
+- [x] LE read/write loop benches
+- [x] `readNullTerminatedString` bench
+- [x] `lpad` / `rpad` benches
+- [x] Suites registered; every body returns a value
 
 **Review**
-- [ ] Ops match list
-- [ ] Returns non-trivial; metadata present
-- [ ] No framework reimplementation; classpath OK
+- [x] Ops match list
+- [x] Returns non-trivial; metadata present
+- [x] No framework reimplementation; classpath OK
 
 ### Agent log
 
 | When | Agent | Role (impl/review) | Notes |
 |------|-------|--------------------|-------|
-| | | | |
+| 2026-07-19 | impl | impl | ChunkToolsSuite: read.le (UInt8…Int32+Double @8B strides on 4K contig) + write.le (256× all writers); readNullTerminatedString (64 C-strings); lpad/rpad (16→4K, 1B pad); registered; returns sums/lengths; smoke interp OK. Note: readDoubleLE ignores offset (always 0/4) — still called each stride |
+| 2026-07-19 | review | review | Passed: ops match (read/write LE UInt8…Int32+Double; readNullTerminatedString×64; lpad/rpad 16→4K); returns sums/lengths; @:name/@:warmup/@:iterations; no Node ops; Runner only; bench.hxml -cp src + why-benchkit; smoke interp OK. Notes: readDoubleLE ignores offset (library quirk, still invoked each stride); rpad ≪ lpad on interp (~44 vs ~333 ops/s) via right-fold compound growth |
 
 ---
 
