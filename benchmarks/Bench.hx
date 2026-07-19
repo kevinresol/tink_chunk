@@ -17,6 +17,7 @@ class Bench {
 			new ByteAccessSuite(),
 			new CursorSuite(),
 			new ChunkToolsSuite(),
+			new EqualitySuite(),
 			#if nodejs
 			new BufferSuite(),
 			#end
@@ -787,4 +788,76 @@ class ChunkToolsSuite {
 	@:iterations(2000)
 	public function rpad():Int
 		return padBase.rpad(pad, PAD_TARGET).length;
+}
+
+/**
+	Chunk/Chunk and Chunk/Bytes `==` (via `toString()` in Chunk.eqChunk / reqBytes).
+	ASCII fixtures: binary `toString` can throw on some targets.
+	Contiguous vs compound captures flatten cost on the equality path.
+**/
+@:name("equality")
+class EqualitySuite {
+	final contigA:Chunk;
+	final contigB:Chunk;
+	final compoundA:Chunk;
+	final compoundB:Chunk;
+	final contigBytes:Bytes;
+	final compoundBytes:Bytes;
+
+	public function new() {
+		final ascii = asciiBytes(Fixtures.SIZE_4K);
+		contigA = Chunk.ofBytes(ascii);
+		contigB = Chunk.ofBytes(ascii);
+		contigBytes = ascii;
+		compoundA = asciiCompound(Fixtures.SIZE_4K);
+		compoundB = asciiCompound(Fixtures.SIZE_4K);
+		compoundBytes = compoundA.toBytes();
+	}
+
+	static function asciiBytes(size:Int, salt:Int = 0):Bytes {
+		final b = Bytes.alloc(size);
+		for (i in 0...size)
+			b.set(i, 'a'.code + ((i + salt) % 26));
+		return b;
+	}
+
+	/** Same shape as `Fixtures.compound`, but printable ASCII leaves. */
+	static function asciiCompound(size:Int):Chunk {
+		if (size <= 0)
+			return Chunk.EMPTY;
+		final parts = size < 2 ? size : (size < Fixtures.COMPOUND_MIN_PARTS ? size : Fixtures.COMPOUND_MIN_PARTS);
+		final base = Std.int(size / parts);
+		final rem = size % parts;
+		var acc = Chunk.EMPTY;
+		for (i in 0...parts) {
+			final len = base + (i < rem ? 1 : 0);
+			if (len > 0)
+				acc = acc & Chunk.ofBytes(asciiBytes(len, i));
+		}
+		return acc;
+	}
+
+	@:name("contiguous.chunk")
+	@:warmup(50)
+	@:iterations(5000)
+	public function contiguousChunk():Int
+		return (contigA == contigB ? 1 : 0) + contigA.length;
+
+	@:name("contiguous.bytes")
+	@:warmup(50)
+	@:iterations(5000)
+	public function contiguousBytes():Int
+		return (contigA == contigBytes ? 1 : 0) + contigA.length;
+
+	@:name("compound.chunk")
+	@:warmup(50)
+	@:iterations(2000)
+	public function compoundChunk():Int
+		return (compoundA == compoundB ? 1 : 0) + compoundA.length;
+
+	@:name("compound.bytes")
+	@:warmup(50)
+	@:iterations(2000)
+	public function compoundBytesEq():Int
+		return (compoundA == compoundBytes ? 1 : 0) + compoundA.length;
 }

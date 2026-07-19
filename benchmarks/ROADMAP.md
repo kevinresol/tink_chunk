@@ -70,7 +70,7 @@ Work **one chunk at a time**. Use that chunk’s checklist and log only; leave o
 | **4** | Byte access | ☑ |
 | **5** | Cursor / seek | ☑ |
 | **6** | ChunkTools | ☑ |
-| **7** | Equality | ☐ |
+| **7** | Equality | ☑ |
 | **8** | Docs / verify | ☐ |
 
 Mark a chunk **done** (☑) only after both impl and review checklists are complete.
@@ -316,20 +316,21 @@ From [`ChunkTools.hx`](../src/tink/chunk/ChunkTools.hx):
 ### Checklist
 
 **Impl**
-- [ ] Chunk/Chunk `==` bench
-- [ ] Chunk/Bytes `==` bench
-- [ ] Suites registered; every body returns a value
+- [x] Chunk/Chunk `==` bench
+- [x] Chunk/Bytes `==` bench
+- [x] Suites registered; every body returns a value
 
 **Review**
-- [ ] Ops match list
-- [ ] Returns non-trivial; metadata present
-- [ ] No framework reimplementation; classpath OK
+- [x] Ops match list
+- [x] Returns non-trivial; metadata present
+- [x] No framework reimplementation; classpath OK
 
 ### Agent log
 
 | When | Agent | Role (impl/review) | Notes |
 |------|-------|--------------------|-------|
-| | | | |
+| 2026-07-19 | impl | impl | EqualitySuite: contig/compound Chunk/Chunk + Chunk/Bytes `==` (4K ASCII; binary toString throws); returns eq?1:0 + length; registered; smoke interp OK. Note: compound.bytes ≫ compound.chunk (~30k vs ~17k ops/s) — Bytes already flat, second toString cheaper |
+| 2026-07-19 | review | review | Passed: ops match (Chunk/Chunk + Chunk/Bytes `==` via eqChunk/reqBytes→toString); contig+compound @4K ASCII justified; returns `(eq?1:0)+length`; @:name/@:warmup/@:iterations; no Node ops; Runner only; bench.hxml -cp src + why-benchkit; smoke interp OK. Note: ascii helpers duplicated vs MaterializationSuite (non-blocking) |
 
 ---
 
