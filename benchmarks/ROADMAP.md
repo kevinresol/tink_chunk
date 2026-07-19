@@ -65,7 +65,7 @@ Work **one chunk at a time**. Use that chunk’s checklist and log only; leave o
 |-------|--------|--------|
 | **0** | Fixtures + entry | ☑ |
 | **1** | Construction / concat | ☑ |
-| **2** | Slice / zero-copy | ☐ |
+| **2** | Slice / zero-copy | ☑ |
 | **3** | Materialization | ☐ |
 | **4** | Byte access | ☐ |
 | **5** | Cursor / seek | ☐ |
@@ -157,21 +157,22 @@ Mark a chunk **done** (☑) only after both impl and review checklists are compl
 ### Checklist
 
 **Impl**
-- [ ] Contiguous `slice` / `sub` benches
-- [ ] Compound `slice` / `sub` benches
-- [ ] Slice-then-concat benches
-- [ ] Suites registered; every body returns a value
+- [x] Contiguous `slice` / `sub` benches
+- [x] Compound `slice` / `sub` benches
+- [x] Slice-then-concat benches
+- [x] Suites registered; every body returns a value
 
 **Review**
-- [ ] Ops match list; contiguous vs compound covered
-- [ ] Returns non-trivial; metadata present
-- [ ] No framework reimplementation; classpath OK
+- [x] Ops match list; contiguous vs compound covered
+- [x] Returns non-trivial; metadata present
+- [x] No framework reimplementation; classpath OK
 
 ### Agent log
 
 | When | Agent | Role (impl/review) | Notes |
 |------|-------|--------------------|-------|
-| | | | |
+| 2026-07-19 | impl | impl | SliceSuite: contiguous/compound `slice`+`sub` (4K, 64B windows, length sum); sliceThenConcat on compound (`&`); registered; smoke interp OK |
+| 2026-07-19 | review | review | Passed: ops match (contig/compound slice+sub; sliceThenConcat on compound); returns length sums; @:name/@:warmup/@:iterations; no Node ops; Runner only; bench.hxml -cp src + why-benchkit; smoke interp OK. Note: 4K only (ops OK); `sub`≡`slice` alias |
 
 ---
 

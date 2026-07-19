@@ -9,6 +9,7 @@ class Bench {
 		Runner.run([
 			new ConstructionSuite(),
 			new ConcatSuite(),
+			new SliceSuite(),
 			#if nodejs
 			new BufferSuite(),
 			#end
@@ -227,3 +228,75 @@ class BufferSuite {
 		return Chunk.ofBytes(bytes1m).length;
 }
 #end
+
+/**
+	`slice` / `sub` on contiguous vs compound (many windows, no materialize)
+	and slice-then-concat (streaming carve + `&`).
+**/
+@:name("slice")
+class SliceSuite {
+	static inline var WIN = 64;
+
+	final contig:Chunk;
+	final compound:Chunk;
+
+	public function new() {
+		contig = Fixtures.contiguous(Fixtures.SIZE_4K);
+		compound = Fixtures.compound(Fixtures.SIZE_4K);
+	}
+
+	@:name("contiguous.slice")
+	@:warmup(50)
+	@:iterations(10000)
+	public function contiguousSlice():Int
+		return manySlices(contig, true);
+
+	@:name("contiguous.sub")
+	@:warmup(50)
+	@:iterations(10000)
+	public function contiguousSub():Int
+		return manySlices(contig, false);
+
+	@:name("compound.slice")
+	@:warmup(50)
+	@:iterations(5000)
+	public function compoundSlice():Int
+		return manySlices(compound, true);
+
+	@:name("compound.sub")
+	@:warmup(50)
+	@:iterations(5000)
+	public function compoundSub():Int
+		return manySlices(compound, false);
+
+	@:name("sliceThenConcat")
+	@:warmup(50)
+	@:iterations(2000)
+	public function sliceThenConcat():Int {
+		var acc = Chunk.EMPTY;
+		var pos = 0;
+		final len = compound.length;
+		while (pos < len) {
+			final end = pos + WIN;
+			final to = end < len ? end : len;
+			acc = acc & compound.slice(pos, to);
+			pos = to;
+		}
+		return acc.length;
+	}
+
+	/** Walk `c` in `WIN`-sized steps; `useSlice` selects `slice` vs `sub`. */
+	static function manySlices(c:Chunk, useSlice:Bool):Int {
+		var sum = 0;
+		var pos = 0;
+		final len = c.length;
+		while (pos < len) {
+			final end = pos + WIN;
+			final to = end < len ? end : len;
+			final part = useSlice ? c.slice(pos, to) : c.sub(pos, to - pos);
+			sum += part.length;
+			pos = to;
+		}
+		return sum;
+	}
+}
