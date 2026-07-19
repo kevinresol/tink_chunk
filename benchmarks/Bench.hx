@@ -755,8 +755,9 @@ class ChunkToolsSuite {
 	public function writeLe():Int {
 		var sum = 0;
 		for (i in 0...WRITE_REPS) {
-			sum += i.writeUInt8().length;
-			sum += i.writeInt8().length;
+			sum += (i & 0xff).writeUInt8().length;
+			// Python struct `<b` requires -128..127 (unlike silent & 0xff on other targets).
+			sum += ((i & 0x7f) - 64).writeInt8().length;
 			sum += i.writeUInt16LE().length;
 			sum += i.writeInt16LE().length;
 			sum += i.writeUInt24LE().length;

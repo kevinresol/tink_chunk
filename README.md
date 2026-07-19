@@ -45,3 +45,13 @@ class ChunkCursor {
 ```
 
 The cursor is not unlike a normal iterator. It's API will however be expanded for seeking and other niceties. To iterate over just a part of a chunk just grab the `slice` you need first and then create a cursor or iterator.
+
+## Benchmarks
+
+Hot-path benches live in [`benchmarks/`](benchmarks/) and run through [why-benchkit](https://github.com/kevinresol/why-benchkit) (see [`bench.hxml`](bench.hxml)). Full matrix and suite roadmap: [`benchmarks/ROADMAP.md`](benchmarks/ROADMAP.md).
+
+```bash
+lix run why-benchkit run --targets interp,neko,python,node,lua,cpp,jvm --json-dir=bench-out
+```
+
+Console always prints a per-suite summary. With `--json-dir`, results land under `bench-out/<git-sha>/<haxe>/<target>.json` when the tree is clean, or `bench-out/_dirty/…` when dirty (`bench-out/` is gitignored).

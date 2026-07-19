@@ -71,7 +71,7 @@ Work **one chunk at a time**. Use that chunk’s checklist and log only; leave o
 | **5** | Cursor / seek | ☑ |
 | **6** | ChunkTools | ☑ |
 | **7** | Equality | ☑ |
-| **8** | Docs / verify | ☐ |
+| **8** | Docs / verify | ☑ |
 
 Mark a chunk **done** (☑) only after both impl and review checklists are complete.
 
@@ -347,34 +347,45 @@ From [`ChunkTools.hx`](../src/tink/chunk/ChunkTools.hx):
 ### Checklist
 
 **Impl**
-- [ ] Full matrix executed (`interp`, `neko`, `python`, `node`, `lua`, `cpp`, `jvm`)
-- [ ] Console summary verified
-- [ ] JSON under `bench-out/` noted in log
+- [x] Full matrix executed (`interp`, `neko`, `python`, `node`, `lua`, `cpp`, `jvm`)
+- [x] Console summary verified
+- [x] JSON under `bench-out/` noted in log
 
 **Review**
-- [ ] All prior chunks marked done in progress overview
-- [ ] Log notes console + `bench-out/` layout clearly
-- [ ] No unexpected failures / missing targets
+- [x] All prior chunks marked done in progress overview
+- [x] Log notes console + `bench-out/` layout clearly
+- [x] No unexpected failures / missing targets
 
 ### Agent log
 
 | When | Agent | Role (impl/review) | Notes |
 |------|-------|--------------------|-------|
-| | | | |
+| 2026-07-19 | impl | impl | Full matrix OK (interp/neko/python/node/lua/cpp/jvm). Console: `benchmark  (<platform>, haxe <ver>)` + `suite: <name>` + `  <bench>  <ops> ops/sec  (<ms> ms, <n> iter, <w> warmup)` (matches ConsoleReporter; sketch updated). JSON (dirty tree): `bench-out/_dirty/4.3.7/{interp,neko,python,node,lua,cpp,jvm}.json` + `_dirty/manifest.json` (`files`+`timestamp`); root `bench-out/manifest.json` lists clean SHAs only (earlier clean partial: `81dccd…/4.3.7/{interp,neko,lua}.json`). README Benchmarks section added. Fixes for matrix: `write.le` clamp int8 to [-64,63] (Python `struct '<b'`); bump `hxcpp` 4.1.15→4.3.2 (4.1.15: “Hxcpp is out of date”). Lua needed Lua 5.4 + luarocks deps (default brew Lua 5.5 breaks haxe-deps). Note: cpp can print negative ops/sec on sub-ms timings; node JSON `target` field is `js`. |
+| 2026-07-19 | review | review | Passed: chunks 0–7 already ☑; README Benchmarks + Run cmd + dirty/clean `bench-out/` layout accurate; console sketch matches ConsoleReporter / matrix-full.log; all 7 targets present (`_dirty/4.3.7/*.json`, 8 suites/46 benches; node 9/54 w/ buffer); no failures; Runner-only (no timing/reporter reimpl); `bench.hxml` `-cp src` + why-benchkit; `write.le` int8 clamp + hxcpp 4.3.2 OK. Non-blocking: cpp negative ops/sec (timer); JSON `target` uses Haxe names (`eval`/`js`/`java`); Lua needs 5.4. Entire ROADMAP complete. |
 
 ---
 
 ## Console summary sketch
 
+Actual `ConsoleReporter` shape (why-benchkit); host also prints `why-benchkit: target <name>` before each travix run:
+
 ```
-tink_chunk benchmarks — target: node
-  concat.manySmall          12.3 ms   81234 ops/s
-  slice.compound            ...
-  blitTo.compound           ...
-  cursor.seek.delimiter     ...
+benchmark  (js, haxe 4.3.7)
+suite: concat
+  manySmall  4284.2 ops/sec  (46.683 ms, 200 iter, 20 warmup)
+  join       4216.83 ops/sec  (47.429 ms, 200 iter, 20 warmup)
+suite: slice
+  contiguous.slice  ...
+  compound.slice    ...
+suite: materialize
+  contiguous.blitTo  ...
+  compound.blitTo    ...
+suite: cursor
+  seek.shortNeedle  ...
   ...
-Wrote bench-out/<rev>/<haxe>/<target>.json
 ```
+
+JSON path (when `--json-dir=bench-out`): clean tree → `bench-out/<full-sha>/<haxe>/<target>.json` plus folder + root `manifest.json`; dirty → `bench-out/_dirty/…` (not listed in root catalog).
 
 ## Out of scope for suite v1
 
