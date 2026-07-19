@@ -66,7 +66,7 @@ Work **one chunk at a time**. Use that chunk’s checklist and log only; leave o
 | **0** | Fixtures + entry | ☑ |
 | **1** | Construction / concat | ☑ |
 | **2** | Slice / zero-copy | ☑ |
-| **3** | Materialization | ☐ |
+| **3** | Materialization | ☑ |
 | **4** | Byte access | ☐ |
 | **5** | Cursor / seek | ☐ |
 | **6** | ChunkTools | ☐ |
@@ -188,21 +188,22 @@ Mark a chunk **done** (☑) only after both impl and review checklists are compl
 ### Checklist
 
 **Impl**
-- [ ] Contiguous materialization benches (`toBytes` / `toString` / `toHex` / `blitTo`)
-- [ ] Compound materialization benches (same ops)
-- [ ] `#if nodejs` `toBuffer` bench
-- [ ] Suites registered; every body returns a value
+- [x] Contiguous materialization benches (`toBytes` / `toString` / `toHex` / `blitTo`)
+- [x] Compound materialization benches (same ops)
+- [x] `#if nodejs` `toBuffer` bench
+- [x] Suites registered; every body returns a value
 
 **Review**
-- [ ] Ops match list; contiguous vs compound covered
-- [ ] Returns non-trivial; metadata present; Node gate correct
-- [ ] No framework reimplementation; classpath OK
+- [x] Ops match list; contiguous vs compound covered
+- [x] Returns non-trivial; metadata present; Node gate correct
+- [x] No framework reimplementation; classpath OK
 
 ### Agent log
 
 | When | Agent | Role (impl/review) | Notes |
 |------|-------|--------------------|-------|
-| | | | |
+| 2026-07-19 | impl | impl | MaterializationSuite: contig/compound toBytes/toHex/blitTo (4K binary); toString on ASCII contig/compound (binary throws Invalid string on interp); `#if nodejs` toBuffer contig+compound; registered; returns length or blit sample bytes; smoke interp+node OK |
+| 2026-07-19 | review | review | Passed: ops match (contig/compound toBytes/toString/toHex/blitTo; `#if nodejs` toBuffer both shapes); 4K fixtures (compound 128 leaves); returns `.length` or blit sample bytes; @:name/@:warmup/@:iterations; toString ASCII justified; Runner only; bench.hxml -cp src + why-benchkit; smoke interp+node OK (toBuffer only on node) |
 
 ---
 

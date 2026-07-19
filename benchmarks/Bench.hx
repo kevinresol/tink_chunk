@@ -10,6 +10,7 @@ class Bench {
 			new ConstructionSuite(),
 			new ConcatSuite(),
 			new SliceSuite(),
+			new MaterializationSuite(),
 			#if nodejs
 			new BufferSuite(),
 			#end
@@ -299,4 +300,118 @@ class SliceSuite {
 		}
 		return sum;
 	}
+}
+
+/**
+	Materialize contiguous vs compound (`toBytes` / `toString` / `toHex` / `blitTo`)
+	to capture flatten cost; Node-only `toBuffer`.
+	`toString` uses ASCII fixtures (binary bytes can throw on some targets).
+**/
+@:name("materialize")
+class MaterializationSuite {
+	final contig:Chunk;
+	final compound:Chunk;
+	final contigAscii:Chunk;
+	final compoundAscii:Chunk;
+	final blitTarget:Bytes;
+
+	public function new() {
+		contig = Fixtures.contiguous(Fixtures.SIZE_4K);
+		compound = Fixtures.compound(Fixtures.SIZE_4K);
+		contigAscii = asciiContiguous(Fixtures.SIZE_4K);
+		compoundAscii = asciiCompound(Fixtures.SIZE_4K);
+		blitTarget = Bytes.alloc(Fixtures.SIZE_4K);
+	}
+
+	static function asciiBytes(size:Int, salt:Int = 0):Bytes {
+		final b = Bytes.alloc(size);
+		for (i in 0...size)
+			b.set(i, 'a'.code + ((i + salt) % 26));
+		return b;
+	}
+
+	static function asciiContiguous(size:Int):Chunk
+		return Chunk.ofBytes(asciiBytes(size));
+
+	/** Same shape as `Fixtures.compound`, but printable ASCII leaves. */
+	static function asciiCompound(size:Int):Chunk {
+		if (size <= 0)
+			return Chunk.EMPTY;
+		final parts = size < 2 ? size : (size < Fixtures.COMPOUND_MIN_PARTS ? size : Fixtures.COMPOUND_MIN_PARTS);
+		final base = Std.int(size / parts);
+		final rem = size % parts;
+		var acc = Chunk.EMPTY;
+		for (i in 0...parts) {
+			final len = base + (i < rem ? 1 : 0);
+			if (len > 0)
+				acc = acc & Chunk.ofBytes(asciiBytes(len, i));
+		}
+		return acc;
+	}
+
+	@:name("contiguous.toBytes")
+	@:warmup(50)
+	@:iterations(10000)
+	public function contiguousToBytes():Int
+		return contig.toBytes().length;
+
+	@:name("contiguous.toString")
+	@:warmup(50)
+	@:iterations(5000)
+	public function contiguousToString():Int
+		return contigAscii.toString().length;
+
+	@:name("contiguous.toHex")
+	@:warmup(50)
+	@:iterations(2000)
+	public function contiguousToHex():Int
+		return contig.toHex().length;
+
+	@:name("contiguous.blitTo")
+	@:warmup(50)
+	@:iterations(10000)
+	public function contiguousBlitTo():Int {
+		contig.blitTo(blitTarget, 0);
+		return blitTarget.get(0) + blitTarget.get(blitTarget.length - 1);
+	}
+
+	@:name("compound.toBytes")
+	@:warmup(50)
+	@:iterations(5000)
+	public function compoundToBytes():Int
+		return compound.toBytes().length;
+
+	@:name("compound.toString")
+	@:warmup(50)
+	@:iterations(2000)
+	public function compoundToString():Int
+		return compoundAscii.toString().length;
+
+	@:name("compound.toHex")
+	@:warmup(50)
+	@:iterations(1000)
+	public function compoundToHex():Int
+		return compound.toHex().length;
+
+	@:name("compound.blitTo")
+	@:warmup(50)
+	@:iterations(5000)
+	public function compoundBlitTo():Int {
+		compound.blitTo(blitTarget, 0);
+		return blitTarget.get(0) + blitTarget.get(blitTarget.length - 1);
+	}
+
+	#if nodejs
+	@:name("contiguous.toBuffer")
+	@:warmup(50)
+	@:iterations(10000)
+	public function contiguousToBuffer():Int
+		return contig.toBuffer().length;
+
+	@:name("compound.toBuffer")
+	@:warmup(50)
+	@:iterations(5000)
+	public function compoundToBuffer():Int
+		return compound.toBuffer().length;
+	#end
 }
