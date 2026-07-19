@@ -64,7 +64,7 @@ Work **one chunk at a time**. Use that chunk’s checklist and log only; leave o
 | Chunk | Focus | Status |
 |-------|--------|--------|
 | **0** | Fixtures + entry | ☑ |
-| **1** | Construction / concat | ☐ |
+| **1** | Construction / concat | ☑ |
 | **2** | Slice / zero-copy | ☐ |
 | **3** | Materialization | ☐ |
 | **4** | Byte access | ☐ |
@@ -125,22 +125,23 @@ Mark a chunk **done** (☑) only after both impl and review checklists are compl
 ### Checklist
 
 **Impl**
-- [ ] `ofBytes` / `ofString` benches for fixture sizes
-- [ ] Many-small `concat` / `&` bench
-- [ ] `join` bench
-- [ ] `#if nodejs` `ofBuffer` bench
-- [ ] Suites registered; every body returns a value
+- [x] `ofBytes` / `ofString` benches for fixture sizes
+- [x] Many-small `concat` / `&` bench
+- [x] `join` bench
+- [x] `#if nodejs` `ofBuffer` bench
+- [x] Suites registered; every body returns a value
 
 **Review**
-- [ ] Ops match list; contiguous vs compound covered where needed
-- [ ] Returns non-trivial; metadata present; Node gate correct
-- [ ] No framework reimplementation; classpath OK
+- [x] Ops match list; contiguous vs compound covered where needed
+- [x] Returns non-trivial; metadata present; Node gate correct
+- [x] No framework reimplementation; classpath OK
 
 ### Agent log
 
 | When | Agent | Role (impl/review) | Notes |
 |------|-------|--------------------|-------|
-| | | | |
+| 2026-07-19 | impl | impl | ConstructionSuite (ofBytes/ofString 64/4k/1m); ConcatSuite (manySmall `&` + join, 128×8B leaves); BufferSuite `#if nodejs` ofBuffer vs ofBytes; registered in Runner.run; all bodies return length |
+| 2026-07-19 | review | review | Passed: ops match (ofBytes/ofString sizes; manySmall `&`≡concat + join @128 leaves; node ofBuffer vs ofBytes); compound built by concat (flatten path); returns `.length`; @:name/@:warmup/@:iterations; BufferSuite `#if nodejs`; Runner only; bench.hxml -cp src + why-benchkit; smoke interp+node OK |
 
 ---
 
