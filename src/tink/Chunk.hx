@@ -133,8 +133,13 @@ abstract Chunk(ChunkObject) from ChunkObject to ChunkObject {
   #end
     
   #if (nodejs && !macro)
-  @:from public static inline function ofBuffer(b:js.node.Buffer):Chunk 
-    return new tink.chunk.nodejs.BufferChunk(b);
+  /**
+    Zero-copy wrap of a Node `Buffer` as a `ByteChunk` (aliases caller memory, like `ofBytes`).
+    Annotates the Buffer for `Bytes.fastGet` and stores it as the leaf `data` (same bridge
+    as `BytesOfView`, without an eager `Bytes` wrapper). Call `toBytes()` for an owned copy.
+  **/
+  @:from public static inline function ofBuffer(b:js.node.Buffer):Chunk
+    return ByteChunk.ofNodeBuffer(b);
   #end
   
   @:from

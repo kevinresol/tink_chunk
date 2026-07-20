@@ -46,11 +46,13 @@ class ChunkCursor {
 
 The cursor is not unlike a normal iterator. It's API will however be expanded for seeking and other niceties. To iterate over just a part of a chunk just grab the `slice` you need first and then create a cursor or iterator.
 
-## JS typed arrays (`ofUint8Array` / `ofDataView`)
+## JS typed arrays / Node Buffer
 
 On browser JS, `Chunk.ofUint8Array` and `Chunk.ofDataView` wrap the view as a `ByteChunk` **without copying** (same aliasing model as `ofBytes`: mutations to the underlying buffer are visible through the chunk and vice versa). Older versions isolated via `ArrayBuffer.slice`; call `toBytes()` when you need an owned copy.
 
-Implementation notes (JS only): the view→`Bytes` bridge mirrors hxnodejs `Helper.bytesOfBuffer` and annotates the **view**, not the shared `ArrayBuffer`. Hacked `Bytes.getData()` may return the view itself rather than a full pool buffer.
+On Node, `Chunk.ofBuffer` uses the same zero-copy view→`ByteChunk` path (`Buffer` is a `Uint8Array`). There is no separate `BufferChunk` type.
+
+Implementation notes (JS / Node): the view→`Bytes` bridge mirrors hxnodejs `Helper.bytesOfBuffer` and annotates the **view**, not the shared `ArrayBuffer`. Hacked `Bytes.getData()` may return the view itself rather than a full pool buffer.
 
 ## Benchmarks
 

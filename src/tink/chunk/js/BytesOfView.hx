@@ -15,10 +15,19 @@ import js.lib.Uint8Array;
   Caveats:
   - Depends on private JS `Bytes` layout (same bet hxnodejs already makes).
   - Hacked `Bytes.getData()` returns the view (or Buffer), not the pool `ArrayBuffer`.
-  - Always pass the result through `ByteChunk.of` so `wrapped` is set and
-    `get_wrapped` never calls `Bytes.ofData` on a view-as-data object.
+  - Prefer `ByteChunk.of` after `of(...)` so `wrapped` is set. Node `ofBuffer` may use
+    `prepare` + `ByteChunk.ofNodeBuffer` instead (lazy Buffer-aware `get_wrapped`).
 **/
 class BytesOfView {
+  /**
+    Stamp `view` for `Bytes.fastGet` / view-as-data without allocating a `Bytes`
+    wrapper. Used by Node `ofBuffer` to keep wrap cost near a single leaf alloc.
+  **/
+  static public inline function prepare(view:Uint8Array):Void untyped {
+    view.bufferValue = view;
+    view.bytes = view;
+  }
+
   /**
     Build `Bytes` that alias `view` without copying. Caller mutations are visible
     through the returned `Bytes` and vice versa.
@@ -29,9 +38,8 @@ class BytesOfView {
     // instead of `new Uint8Array(data)` over the full underlying buffer.
     o.length = view.byteLength;
     o.b = view;
-    view.bufferValue = view;
+    prepare(view);
     view.hxBytes = o;
-    view.bytes = view;
     return o;
   }
 }

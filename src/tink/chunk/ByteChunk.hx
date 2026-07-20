@@ -12,8 +12,15 @@ class ByteChunk extends ChunkBase implements ChunkObject {
 
   var wrapped(get, null):Bytes;
     inline function get_wrapped() {
-      if (wrapped == null)
-        wrapped = Bytes.ofData(data);
+      if (wrapped == null) {
+        #if nodejs
+        // View-as-data from `ofBuffer`: never `Bytes.ofData` on the Buffer itself.
+        if (js.node.Buffer.isBuffer(data))
+          wrapped = (cast data:js.node.Buffer).hxToBytes();
+        else
+        #end
+          wrapped = Bytes.ofData(data);
+      }
       return wrapped;
     }
 
@@ -61,14 +68,35 @@ class ByteChunk extends ChunkBase implements ChunkObject {
         case v: v;
       }
 
-  public function blitTo(target:Bytes, offset:Int):Void
+  public function blitTo(target:Bytes, offset:Int):Void {
+    #if nodejs
+    // `ofBuffer` leaves `data` as the Node Buffer; prefer native copy over Bytes.blit.
+    if (js.node.Buffer.isBuffer(data)) {
+      (cast data:js.node.Buffer).copy(js.node.Buffer.hxFromBytes(target), offset, from, to);
+      return;
+    }
+    #end
     target.blit(offset, wrapped, from, getLength());
+  }
 
-  public function toBytes():Bytes
+  public function toBytes():Bytes {
+    #if nodejs
+    if (js.node.Buffer.isBuffer(data)) {
+      var copy = js.node.Buffer.allocUnsafe(to - from);
+      (cast data:js.node.Buffer).copy(copy, 0, from, to);
+      return copy.hxToBytes();
+    }
+    #end
     return wrapped.sub(from, getLength());
+  }
 
-  public function toString():String
+  public function toString():String {
+    #if nodejs
+    if (js.node.Buffer.isBuffer(data))
+      return (cast data:js.node.Buffer).toString('utf8', from, to);
+    #end
     return wrapped.getString(from, getLength());
+  }
 
   /**
     Wrap `b` as a leaf chunk. Always stores `b` in `wrapped` so JS view-backed
@@ -82,5 +110,19 @@ class ByteChunk extends ChunkBase implements ChunkObject {
     ret.wrapped = b;
     return (ret:ChunkObject);
   }
+
+  #if nodejs
+  /**
+    Zero-copy wrap of a Node `Buffer` as a `ByteChunk` leaf. Stamps the Buffer for
+    `Bytes.fastGet` (same annotations as `BytesOfView`) and defers the `Bytes`
+    wrapper until `get_wrapped`; blit/toString/toBytes use `Buffer` when `data` is one.
+  **/
+  static public function ofNodeBuffer(b:js.node.Buffer):Chunk {
+    if (b.length == 0)
+      return Chunk.EMPTY;
+    tink.chunk.js.BytesOfView.prepare(b);
+    return (new ByteChunk(cast b, 0, b.length):ChunkObject);
+  }
+  #end
 
 }

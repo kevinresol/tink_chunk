@@ -295,8 +295,8 @@ class TypedArraySuite {
 #if nodejs
 /**
 	Node-only: `Chunk.ofBuffer` vs `ofBytes` at fixture sizes, plus
-	Buffer-backed hot paths (cursor/flatten via `toBytes`, slice+getByte,
-	toBytes, blitTo, toBuffer double-copy baseline).
+	Buffer-backed hot paths (cursor/flatten, slice+getByte, toBytes, blitTo,
+	toBuffer — Chunk 0 baseline had flatten via BufferChunk `toBytes`).
 **/
 @:name("buffer")
 class BufferSuite {
@@ -344,7 +344,7 @@ class BufferSuite {
 	public function ofBytes1m():Int
 		return Chunk.ofBytes(bytes1m).length;
 
-	/** Cursor creation forces BufferChunk `toBytes` + flatten. */
+	/** Cursor on ofBuffer-backed chunk (ByteChunk leaf after Chunk 2). */
 	@:name("backed.getCursor")
 	public function backedGetCursor():Int
 		return chunk4k.cursor().length;
