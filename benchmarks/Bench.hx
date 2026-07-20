@@ -18,6 +18,9 @@ class Bench {
 			new CursorSuite(),
 			new ChunkToolsSuite(),
 			new EqualitySuite(),
+			#if (js && !nodejs)
+			new TypedArraySuite(),
+			#end
 			#if nodejs
 			new BufferSuite(),
 			#end
@@ -163,8 +166,168 @@ class ConcatSuite {
 		return Chunk.join(parts).length;
 }
 
+#if (js && !nodejs)
+/**
+	Browser-only baseline: `ofUint8Array` / `ofDataView` at fixture sizes
+	for full-buffer views and subviews (`byteOffset > 0`), plus `ofBytes`
+	as a same-suite copy baseline.
+**/
+@:name("typedArray")
+class TypedArraySuite {
+	/** Subview offset so `byteOffset > 0` while length matches fixture size. */
+	static inline var SUB_OFFSET = 16;
+
+	final bytes64:Bytes;
+	final bytes4k:Bytes;
+	final bytes1m:Bytes;
+
+	final u8Full64:js.lib.Uint8Array;
+	final u8Full4k:js.lib.Uint8Array;
+	final u8Full1m:js.lib.Uint8Array;
+	final u8Sub64:js.lib.Uint8Array;
+	final u8Sub4k:js.lib.Uint8Array;
+	final u8Sub1m:js.lib.Uint8Array;
+
+	final dvFull64:js.lib.DataView;
+	final dvFull4k:js.lib.DataView;
+	final dvFull1m:js.lib.DataView;
+	final dvSub64:js.lib.DataView;
+	final dvSub4k:js.lib.DataView;
+	final dvSub1m:js.lib.DataView;
+
+	public function new() {
+		bytes64 = Fixtures.bytes(Fixtures.SIZE_64);
+		bytes4k = Fixtures.bytes(Fixtures.SIZE_4K);
+		bytes1m = Fixtures.bytes(Fixtures.SIZE_1M);
+
+		u8Full64 = fullUint8(Fixtures.SIZE_64);
+		u8Full4k = fullUint8(Fixtures.SIZE_4K);
+		u8Full1m = fullUint8(Fixtures.SIZE_1M);
+		u8Sub64 = subUint8(Fixtures.SIZE_64);
+		u8Sub4k = subUint8(Fixtures.SIZE_4K);
+		u8Sub1m = subUint8(Fixtures.SIZE_1M);
+
+		dvFull64 = new js.lib.DataView(u8Full64.buffer);
+		dvFull4k = new js.lib.DataView(u8Full4k.buffer);
+		dvFull1m = new js.lib.DataView(u8Full1m.buffer);
+		dvSub64 = new js.lib.DataView(u8Sub64.buffer, u8Sub64.byteOffset, u8Sub64.byteLength);
+		dvSub4k = new js.lib.DataView(u8Sub4k.buffer, u8Sub4k.byteOffset, u8Sub4k.byteLength);
+		dvSub1m = new js.lib.DataView(u8Sub1m.buffer, u8Sub1m.byteOffset, u8Sub1m.byteLength);
+	}
+
+	static function fullUint8(size:Int):js.lib.Uint8Array {
+		final u8 = new js.lib.Uint8Array(size);
+		for (i in 0...size)
+			u8[i] = i & 0xff;
+		return u8;
+	}
+
+	static function subUint8(size:Int):js.lib.Uint8Array {
+		final ab = new js.lib.ArrayBuffer(size + SUB_OFFSET);
+		final u8 = new js.lib.Uint8Array(ab, SUB_OFFSET, size);
+		for (i in 0...size)
+			u8[i] = i & 0xff;
+		return u8;
+	}
+
+	@:name("ofBytes.64")
+	@:warmup(100)
+	@:iterations(100000)
+	public function ofBytes64():Int
+		return Chunk.ofBytes(bytes64).length;
+
+	@:name("ofBytes.4k")
+	@:warmup(50)
+	@:iterations(10000)
+	public function ofBytes4k():Int
+		return Chunk.ofBytes(bytes4k).length;
+
+	@:name("ofBytes.1m")
+	@:warmup(5)
+	@:iterations(200)
+	public function ofBytes1m():Int
+		return Chunk.ofBytes(bytes1m).length;
+
+	@:name("ofUint8Array.full.64")
+	@:warmup(100)
+	@:iterations(100000)
+	public function ofUint8ArrayFull64():Int
+		return Chunk.ofUint8Array(u8Full64).length;
+
+	@:name("ofUint8Array.full.4k")
+	@:warmup(50)
+	@:iterations(10000)
+	public function ofUint8ArrayFull4k():Int
+		return Chunk.ofUint8Array(u8Full4k).length;
+
+	@:name("ofUint8Array.full.1m")
+	@:warmup(5)
+	@:iterations(200)
+	public function ofUint8ArrayFull1m():Int
+		return Chunk.ofUint8Array(u8Full1m).length;
+
+	@:name("ofUint8Array.sub.64")
+	@:warmup(100)
+	@:iterations(100000)
+	public function ofUint8ArraySub64():Int
+		return Chunk.ofUint8Array(u8Sub64).length;
+
+	@:name("ofUint8Array.sub.4k")
+	@:warmup(50)
+	@:iterations(10000)
+	public function ofUint8ArraySub4k():Int
+		return Chunk.ofUint8Array(u8Sub4k).length;
+
+	@:name("ofUint8Array.sub.1m")
+	@:warmup(5)
+	@:iterations(200)
+	public function ofUint8ArraySub1m():Int
+		return Chunk.ofUint8Array(u8Sub1m).length;
+
+	@:name("ofDataView.full.64")
+	@:warmup(100)
+	@:iterations(100000)
+	public function ofDataViewFull64():Int
+		return Chunk.ofDataView(dvFull64).length;
+
+	@:name("ofDataView.full.4k")
+	@:warmup(50)
+	@:iterations(10000)
+	public function ofDataViewFull4k():Int
+		return Chunk.ofDataView(dvFull4k).length;
+
+	@:name("ofDataView.full.1m")
+	@:warmup(5)
+	@:iterations(200)
+	public function ofDataViewFull1m():Int
+		return Chunk.ofDataView(dvFull1m).length;
+
+	@:name("ofDataView.sub.64")
+	@:warmup(100)
+	@:iterations(100000)
+	public function ofDataViewSub64():Int
+		return Chunk.ofDataView(dvSub64).length;
+
+	@:name("ofDataView.sub.4k")
+	@:warmup(50)
+	@:iterations(10000)
+	public function ofDataViewSub4k():Int
+		return Chunk.ofDataView(dvSub4k).length;
+
+	@:name("ofDataView.sub.1m")
+	@:warmup(5)
+	@:iterations(200)
+	public function ofDataViewSub1m():Int
+		return Chunk.ofDataView(dvSub1m).length;
+}
+#end
+
 #if nodejs
-/** Node-only: `Chunk.ofBuffer` vs `ofBytes` at fixture sizes. */
+/**
+	Node-only: `Chunk.ofBuffer` vs `ofBytes` at fixture sizes, plus
+	Buffer-backed hot paths (cursor/flatten via `toBytes`, slice+getByte,
+	toBytes, blitTo, toBuffer double-copy baseline).
+**/
 @:name("buffer")
 class BufferSuite {
 	final bytes64:Bytes;
@@ -173,6 +336,8 @@ class BufferSuite {
 	final buf64:js.node.Buffer;
 	final buf4k:js.node.Buffer;
 	final buf1m:js.node.Buffer;
+	final chunk4k:Chunk;
+	final blitTarget:Bytes;
 
 	public function new() {
 		bytes64 = Fixtures.bytes(Fixtures.SIZE_64);
@@ -181,31 +346,101 @@ class BufferSuite {
 		buf64 = js.node.Buffer.hxFromBytes(bytes64);
 		buf4k = js.node.Buffer.hxFromBytes(bytes4k);
 		buf1m = js.node.Buffer.hxFromBytes(bytes1m);
+		chunk4k = Chunk.ofBuffer(buf4k);
+		blitTarget = Bytes.alloc(Fixtures.SIZE_4K);
 	}
 
 	@:name("ofBuffer.64")
+	@:warmup(100)
+	@:iterations(100000)
 	public function ofBuffer64():Int
 		return Chunk.ofBuffer(buf64).length;
 
 	@:name("ofBytes.64")
+	@:warmup(100)
+	@:iterations(100000)
 	public function ofBytes64():Int
 		return Chunk.ofBytes(bytes64).length;
 
 	@:name("ofBuffer.4k")
+	@:warmup(50)
+	@:iterations(10000)
 	public function ofBuffer4k():Int
 		return Chunk.ofBuffer(buf4k).length;
 
 	@:name("ofBytes.4k")
+	@:warmup(50)
+	@:iterations(10000)
 	public function ofBytes4k():Int
 		return Chunk.ofBytes(bytes4k).length;
 
 	@:name("ofBuffer.1m")
+	@:warmup(5)
+	@:iterations(200)
 	public function ofBuffer1m():Int
 		return Chunk.ofBuffer(buf1m).length;
 
 	@:name("ofBytes.1m")
+	@:warmup(5)
+	@:iterations(200)
 	public function ofBytes1m():Int
 		return Chunk.ofBytes(bytes1m).length;
+
+	/** Cursor creation forces BufferChunk `toBytes` + flatten. */
+	@:name("backed.getCursor")
+	@:warmup(50)
+	@:iterations(10000)
+	public function backedGetCursor():Int
+		return chunk4k.cursor().length;
+
+	/** Full scan via `next` / `currentByte` (includes getCursor flatten). */
+	@:name("backed.cursor.scan")
+	@:warmup(50)
+	@:iterations(5000)
+	public function backedCursorScan():Int {
+		final cur = chunk4k.cursor();
+		var sum = 0;
+		if (cur.length == 0)
+			return 0;
+		do {
+			sum += cur.currentByte;
+		} while (cur.next());
+		return sum;
+	}
+
+	@:name("backed.slice.getByte")
+	@:warmup(50)
+	@:iterations(5000)
+	public function backedSliceGetByte():Int {
+		final mid = chunk4k.length >> 1;
+		final part = chunk4k.slice(0, mid);
+		var sum = 0;
+		final len = part.length;
+		for (i in 0...len)
+			sum += part.getByte(i);
+		return sum;
+	}
+
+	@:name("backed.toBytes")
+	@:warmup(50)
+	@:iterations(10000)
+	public function backedToBytes():Int
+		return chunk4k.toBytes().length;
+
+	@:name("backed.blitTo")
+	@:warmup(50)
+	@:iterations(10000)
+	public function backedBlitTo():Int {
+		chunk4k.blitTo(blitTarget, 0);
+		return blitTarget.get(0) + blitTarget.get(blitTarget.length - 1);
+	}
+
+	/** Today: `toBuffer` → `toBytes()` then `hxFromBytes` (double-copy baseline). */
+	@:name("backed.toBuffer")
+	@:warmup(50)
+	@:iterations(10000)
+	public function backedToBuffer():Int
+		return chunk4k.toBuffer().length;
 }
 #end
 
