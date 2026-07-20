@@ -48,7 +48,7 @@ jobs:
 
   benchmark:
     # run on master only
-    if: github.ref == 'refs/heads/master'
+    # if: github.ref == 'refs/heads/master'
 
     runs-on: ubuntu-latest
     strategy:
