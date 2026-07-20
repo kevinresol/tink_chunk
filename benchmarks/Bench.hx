@@ -231,92 +231,62 @@ class TypedArraySuite {
 	}
 
 	@:name("ofBytes.64")
-	@:warmup(100)
-	@:iterations(100000)
 	public function ofBytes64():Int
 		return Chunk.ofBytes(bytes64).length;
 
 	@:name("ofBytes.4k")
-	@:warmup(50)
-	@:iterations(10000)
 	public function ofBytes4k():Int
 		return Chunk.ofBytes(bytes4k).length;
 
 	@:name("ofBytes.1m")
-	@:warmup(5)
-	@:iterations(200)
 	public function ofBytes1m():Int
 		return Chunk.ofBytes(bytes1m).length;
 
 	@:name("ofUint8Array.full.64")
-	@:warmup(100)
-	@:iterations(100000)
 	public function ofUint8ArrayFull64():Int
 		return Chunk.ofUint8Array(u8Full64).length;
 
 	@:name("ofUint8Array.full.4k")
-	@:warmup(50)
-	@:iterations(10000)
 	public function ofUint8ArrayFull4k():Int
 		return Chunk.ofUint8Array(u8Full4k).length;
 
 	@:name("ofUint8Array.full.1m")
-	@:warmup(5)
-	@:iterations(200)
 	public function ofUint8ArrayFull1m():Int
 		return Chunk.ofUint8Array(u8Full1m).length;
 
 	@:name("ofUint8Array.sub.64")
-	@:warmup(100)
-	@:iterations(100000)
 	public function ofUint8ArraySub64():Int
 		return Chunk.ofUint8Array(u8Sub64).length;
 
 	@:name("ofUint8Array.sub.4k")
-	@:warmup(50)
-	@:iterations(10000)
 	public function ofUint8ArraySub4k():Int
 		return Chunk.ofUint8Array(u8Sub4k).length;
 
 	@:name("ofUint8Array.sub.1m")
-	@:warmup(5)
-	@:iterations(200)
 	public function ofUint8ArraySub1m():Int
 		return Chunk.ofUint8Array(u8Sub1m).length;
 
 	@:name("ofDataView.full.64")
-	@:warmup(100)
-	@:iterations(100000)
 	public function ofDataViewFull64():Int
 		return Chunk.ofDataView(dvFull64).length;
 
 	@:name("ofDataView.full.4k")
-	@:warmup(50)
-	@:iterations(10000)
 	public function ofDataViewFull4k():Int
 		return Chunk.ofDataView(dvFull4k).length;
 
 	@:name("ofDataView.full.1m")
-	@:warmup(5)
-	@:iterations(200)
 	public function ofDataViewFull1m():Int
 		return Chunk.ofDataView(dvFull1m).length;
 
 	@:name("ofDataView.sub.64")
-	@:warmup(100)
-	@:iterations(100000)
 	public function ofDataViewSub64():Int
 		return Chunk.ofDataView(dvSub64).length;
 
 	@:name("ofDataView.sub.4k")
-	@:warmup(50)
-	@:iterations(10000)
 	public function ofDataViewSub4k():Int
 		return Chunk.ofDataView(dvSub4k).length;
 
 	@:name("ofDataView.sub.1m")
-	@:warmup(5)
-	@:iterations(200)
 	public function ofDataViewSub1m():Int
 		return Chunk.ofDataView(dvSub1m).length;
 }
@@ -351,52 +321,36 @@ class BufferSuite {
 	}
 
 	@:name("ofBuffer.64")
-	@:warmup(100)
-	@:iterations(100000)
 	public function ofBuffer64():Int
 		return Chunk.ofBuffer(buf64).length;
 
 	@:name("ofBytes.64")
-	@:warmup(100)
-	@:iterations(100000)
 	public function ofBytes64():Int
 		return Chunk.ofBytes(bytes64).length;
 
 	@:name("ofBuffer.4k")
-	@:warmup(50)
-	@:iterations(10000)
 	public function ofBuffer4k():Int
 		return Chunk.ofBuffer(buf4k).length;
 
 	@:name("ofBytes.4k")
-	@:warmup(50)
-	@:iterations(10000)
 	public function ofBytes4k():Int
 		return Chunk.ofBytes(bytes4k).length;
 
 	@:name("ofBuffer.1m")
-	@:warmup(5)
-	@:iterations(200)
 	public function ofBuffer1m():Int
 		return Chunk.ofBuffer(buf1m).length;
 
 	@:name("ofBytes.1m")
-	@:warmup(5)
-	@:iterations(200)
 	public function ofBytes1m():Int
 		return Chunk.ofBytes(bytes1m).length;
 
 	/** Cursor creation forces BufferChunk `toBytes` + flatten. */
 	@:name("backed.getCursor")
-	@:warmup(50)
-	@:iterations(10000)
 	public function backedGetCursor():Int
 		return chunk4k.cursor().length;
 
 	/** Full scan via `next` / `currentByte` (includes getCursor flatten). */
 	@:name("backed.cursor.scan")
-	@:warmup(50)
-	@:iterations(5000)
 	public function backedCursorScan():Int {
 		final cur = chunk4k.cursor();
 		var sum = 0;
@@ -409,8 +363,6 @@ class BufferSuite {
 	}
 
 	@:name("backed.slice.getByte")
-	@:warmup(50)
-	@:iterations(5000)
 	public function backedSliceGetByte():Int {
 		final mid = chunk4k.length >> 1;
 		final part = chunk4k.slice(0, mid);
@@ -422,14 +374,10 @@ class BufferSuite {
 	}
 
 	@:name("backed.toBytes")
-	@:warmup(50)
-	@:iterations(10000)
 	public function backedToBytes():Int
 		return chunk4k.toBytes().length;
 
 	@:name("backed.blitTo")
-	@:warmup(50)
-	@:iterations(10000)
 	public function backedBlitTo():Int {
 		chunk4k.blitTo(blitTarget, 0);
 		return blitTarget.get(0) + blitTarget.get(blitTarget.length - 1);
@@ -437,8 +385,6 @@ class BufferSuite {
 
 	/** Today: `toBuffer` → `toBytes()` then `hxFromBytes` (double-copy baseline). */
 	@:name("backed.toBuffer")
-	@:warmup(50)
-	@:iterations(10000)
 	public function backedToBuffer():Int
 		return chunk4k.toBuffer().length;
 }
