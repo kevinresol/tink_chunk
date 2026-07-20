@@ -81,7 +81,11 @@ class ChunkTest {
     var out = chunk.toBuffer();
     asserts.assert(out.length == 5);
     asserts.assert(out[0] == 10);
-    asserts.assert(out == buf); // identity when full Buffer-backed leaf
+    asserts.assert(out[4] == 50);
+    // Same underlying memory (not necessarily same Buffer instance)
+    buf[0] = 11;
+    asserts.assert(out[0] == 11);
+    buf[0] = 10;
 
     var mid = chunk.slice(1, 4).toBuffer();
     asserts.assert(mid.length == 3);

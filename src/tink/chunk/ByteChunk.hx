@@ -4,8 +4,10 @@ import haxe.io.Bytes;
 import haxe.io.BytesData;
 
 class ByteChunk extends ChunkBase implements ChunkObject {
-  //TODO: on JS this pretty much reinvents the wheel
 
+  #if js
+  var view:js.lib.Uint8Array;
+  #end
   var data:BytesData;
   var from:Int;
   var to:Int;
@@ -13,13 +15,15 @@ class ByteChunk extends ChunkBase implements ChunkObject {
   var wrapped(get, null):Bytes;
     inline function get_wrapped() {
       if (wrapped == null) {
-        #if nodejs
-        // View-as-data from `ofBuffer`: never `Bytes.ofData` on the Buffer itself.
-        if (js.node.Buffer.isBuffer(data))
-          wrapped = (cast data:js.node.Buffer).hxToBytes();
+        #if js
+        // Full-span view: stdlib AB-pinned path. Partial view: hxnodejs-style view pin.
+        if (view.byteOffset == 0 && view.byteLength == view.buffer.byteLength)
+          wrapped = Bytes.ofData(view.buffer);
         else
+          wrapped = tink.chunk.js.BytesOfView.u8arrayToBytes(view);
+        #else
+        wrapped = Bytes.ofData(data);
         #end
-          wrapped = Bytes.ofData(data);
       }
       return wrapped;
     }
@@ -34,7 +38,11 @@ class ByteChunk extends ChunkBase implements ChunkObject {
   }
 
   public inline function getByte(index:Int)
+    #if js
+    return view[from + index];
+    #else
     return Bytes.fastGet(data, from + index);
+    #end
 
   override public function flatten(into:Array<ByteChunk>)
     into.push(this);
@@ -53,10 +61,11 @@ class ByteChunk extends ChunkBase implements ChunkObject {
       if (to <= from) null;
       else if (to == this.getLength() && from == 0) this;
       else {
-        // Keep the same `wrapped` Bytes so JS view-backed leaves never go through
-        // `Bytes.ofData` on a view-as-`getData()` object (see `of` / BytesOfView).
         var ret = new ByteChunk(data, this.from + from, to + this.from);
         ret.wrapped = this.wrapped;
+        #if js
+        ret.view = this.view;
+        #end
         return ret;
       }
   }
@@ -68,55 +77,22 @@ class ByteChunk extends ChunkBase implements ChunkObject {
         case v: v;
       }
 
-  public function blitTo(target:Bytes, offset:Int):Void {
-    #if nodejs
-    // `ofBuffer` leaves `data` as the Node Buffer; prefer native copy over Bytes.blit.
-    if (js.node.Buffer.isBuffer(data)) {
-      (cast data:js.node.Buffer).copy(js.node.Buffer.hxFromBytes(target), offset, from, to);
-      return;
-    }
-    #end
+  public function blitTo(target:Bytes, offset:Int):Void
     target.blit(offset, wrapped, from, getLength());
-  }
 
-  public function toBytes():Bytes {
-    #if nodejs
-    if (js.node.Buffer.isBuffer(data)) {
-      var copy = js.node.Buffer.allocUnsafe(to - from);
-      (cast data:js.node.Buffer).copy(copy, 0, from, to);
-      return copy.hxToBytes();
-    }
-    #end
+  public function toBytes():Bytes
     return wrapped.sub(from, getLength());
-  }
 
-  public function toString():String {
-    #if nodejs
-    if (js.node.Buffer.isBuffer(data))
-      return (cast data:js.node.Buffer).toString('utf8', from, to);
-    #end
+  public function toString():String
     return wrapped.getString(from, getLength());
-  }
 
   #if nodejs
   /**
-    Zero-copy Buffer view over this leaf when `data` is already a Buffer / Uint8Array /
-    ArrayBuffer. Does **not** go through `toBytes()` (which remains an owned copy).
+    Zero-copy Buffer view over this leaf's `view` range.
+    Does **not** go through `toBytes()` (which remains an owned copy).
   **/
-  public function toBuffer():js.node.Buffer {
-    if (js.node.Buffer.isBuffer(data)) {
-      var buf:js.node.Buffer = cast data;
-      if (from == 0 && to == buf.length)
-        return buf;
-      return buf.subarray(from, to);
-    }
-    if (js.Syntax.instanceof(data, js.lib.Uint8Array)) {
-      var u8:js.lib.Uint8Array = cast data;
-      return js.node.Buffer.from(u8.buffer, u8.byteOffset + from, to - from);
-    }
-    var ab:js.lib.ArrayBuffer = cast data;
-    return js.node.Buffer.from(ab, from, to - from);
-  }
+  public function toBuffer():js.node.Buffer
+    return js.node.Buffer.from(view.buffer, view.byteOffset + from, to - from);
   #end
 
   #if (js && !nodejs)
@@ -126,63 +102,53 @@ class ByteChunk extends ChunkBase implements ChunkObject {
     offset/length view). Does not go through `toBytes()`.
   **/
   public function toArrayBuffer():js.lib.ArrayBuffer {
-    if (js.Syntax.instanceof(data, js.lib.Uint8Array)) {
-      var u8:js.lib.Uint8Array = cast data;
-      var start = u8.byteOffset + from;
-      var len = to - from;
-      if (start == 0 && len == u8.buffer.byteLength)
-        return u8.buffer;
-      return u8.buffer.slice(start, start + len);
-    }
-    var ab:js.lib.ArrayBuffer = cast data;
-    if (from == 0 && to == ab.byteLength)
-      return ab;
-    return ab.slice(from, to);
+    var start = view.byteOffset + from;
+    var len = to - from;
+    if (start == 0 && len == view.buffer.byteLength)
+      return view.buffer;
+    return view.buffer.slice(start, start + len);
   }
 
   /**
-    Build a Blob from a contiguous view (or AB) without an intermediate `toBytes()`
+    Build a Blob from a contiguous view without an intermediate `toBytes()`
     alloc. The Blob constructor still snapshots/copies for isolation.
   **/
   public function toBlob(?opt:Dynamic):js.html.Blob {
-    if (js.Syntax.instanceof(data, js.lib.Uint8Array)) {
-      var u8:js.lib.Uint8Array = cast data;
-      if (from == 0 && to == u8.byteLength)
-        return new js.html.Blob([u8], opt);
-      return new js.html.Blob([u8.subarray(from, to)], opt);
-    }
-    var ab:js.lib.ArrayBuffer = cast data;
-    if (from == 0 && to == ab.byteLength)
-      return new js.html.Blob([ab], opt);
-    return new js.html.Blob([new js.lib.Uint8Array(ab, from, to - from)], opt);
+    if (from == 0 && to == view.byteLength)
+      return new js.html.Blob([view], opt);
+    return new js.html.Blob([view.subarray(from, to)], opt);
   }
   #end
 
   /**
-    Wrap `b` as a leaf chunk. Always stores `b` in `wrapped` so JS view-backed
-    `Bytes` (from `tink.chunk.js.BytesOfView`) never go through `Bytes.ofData` on
-    a view-as-`getData()` object. Aliases `b`'s storage; `toBytes()` still copies.
+    Wrap `b` as a leaf chunk. Always stores `b` in `wrapped`.
+    Aliases `b`'s storage; `toBytes()` still copies.
   **/
   static public function of(b:Bytes):Chunk {
     if (b.length == 0)
       return Chunk.EMPTY;
+    #if js
+    var v = @:privateAccess b.b;
+    var ret = new ByteChunk(v.buffer, 0, b.length);
+    ret.view = v;
+    #else
     var ret = new ByteChunk(b.getData(), 0, b.length);
+    #end
     ret.wrapped = b;
     return (ret:ChunkObject);
   }
 
-  #if nodejs
+  #if js
   /**
-    Zero-copy wrap of a Node `Buffer` as a `ByteChunk` leaf. Stamps the Buffer for
-    `Bytes.fastGet` (same annotations as `BytesOfView`) and defers the `Bytes`
-    wrapper until `get_wrapped`; blit/toString/toBytes use `Buffer` when `data` is one.
+    Zero-copy wrap of a `Uint8Array` (including Node `Buffer`) as a leaf.
+    Stores `view` and defers `Bytes` until needed; `toBytes()` still copies.
   **/
-  static public function ofNodeBuffer(b:js.node.Buffer):Chunk {
-    if (b.length == 0)
+  static public function ofUint8Array(b:js.lib.Uint8Array):Chunk {
+    if (b.byteLength == 0)
       return Chunk.EMPTY;
-    tink.chunk.js.BytesOfView.prepare(b);
-    return (new ByteChunk(cast b, 0, b.length):ChunkObject);
+    var ret = new ByteChunk(b.buffer, 0, b.byteLength);
+    ret.view = b;
+    return (ret:ChunkObject);
   }
   #end
-
 }

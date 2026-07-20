@@ -50,9 +50,9 @@ The cursor is not unlike a normal iterator. It's API will however be expanded fo
 
 On browser JS, `Chunk.ofUint8Array` and `Chunk.ofDataView` wrap the view as a `ByteChunk` **without copying** (same aliasing model as `ofBytes`: mutations to the underlying buffer are visible through the chunk and vice versa). Older versions isolated via `ArrayBuffer.slice`; call `toBytes()` when you need an owned copy.
 
-On Node, `Chunk.ofBuffer` uses the same zero-copy view→`ByteChunk` path (`Buffer` is a `Uint8Array`). There is no separate `BufferChunk` type.
+On Node, `Chunk.ofBuffer` uses the same zero-copy path (`Buffer` is a `Uint8Array`). There is no separate `BufferChunk` type.
 
-Implementation notes (JS / Node): the view→`Bytes` bridge mirrors hxnodejs `Helper.bytesOfBuffer` and annotates the **view**, not the shared `ArrayBuffer`. Hacked `Bytes.getData()` may return the view itself rather than a full pool buffer.
+Implementation notes (JS / Node): `ByteChunk` stores a `Uint8Array` `view` and indexes it with `from`/`to`. A `haxe.io.Bytes` wrapper is created only when needed: full-span views use `Bytes.ofData` (stdlib AB pinning); partial views use the hxnodejs-style view-pin hack (`BytesOfView.u8arrayToBytes`).
 
 ## Benchmarks
 

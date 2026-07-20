@@ -140,7 +140,7 @@ abstract Chunk(ChunkObject) from ChunkObject to ChunkObject {
     Previously isolated via `ArrayBuffer.slice`; that copy is gone — use `toBytes()` for an owned copy.
   **/
   @:from public static inline function ofUint8Array(b:js.lib.Uint8Array):Chunk
-    return ByteChunk.of(tink.chunk.js.BytesOfView.of(b));
+    return ByteChunk.ofUint8Array(b);
 
   /**
     Prefer zero-copy when this leaf already spans its entire underlying AB;
@@ -154,13 +154,8 @@ abstract Chunk(ChunkObject) from ChunkObject to ChunkObject {
   #end
     
   #if (nodejs && !macro)
-  /**
-    Zero-copy wrap of a Node `Buffer` as a `ByteChunk` (aliases caller memory, like `ofBytes`).
-    Annotates the Buffer for `Bytes.fastGet` and stores it as the leaf `data` (same bridge
-    as `BytesOfView`, without an eager `Bytes` wrapper). Call `toBytes()` for an owned copy.
-  **/
   @:from public static inline function ofBuffer(b:js.node.Buffer):Chunk
-    return ByteChunk.ofNodeBuffer(b);
+    return ByteChunk.ofUint8Array(b);
   #end
   
   @:from
