@@ -52,6 +52,66 @@ class ChunkTest {
     asserts.assert(midBytes.get(0) == 3);
     asserts.assert(midBytes.get(1) == 4);
 
+    // toArrayBuffer: full-buffer view can share AB; subview must be sized correctly
+    var full = new js.lib.Uint8Array(8);
+    for (i in 0...8) full[i] = i + 1;
+    var fullChunk:Chunk = full;
+    var fullAb = fullChunk.toArrayBuffer();
+    asserts.assert(fullAb.byteLength == 8);
+    asserts.assert(fullAb == full.buffer); // zero-copy when leaf spans entire AB
+
+    var subAb = chunk.toArrayBuffer();
+    asserts.assert(subAb.byteLength == 4);
+    asserts.assert(new js.lib.Uint8Array(subAb)[0] == 99); // current alias value
+
+    // Blob size matches; Blob snapshots (isolation from later mutations)
+    var blob = chunk.toBlob();
+    asserts.assert(blob.size == 4);
+    arr[0] = 1;
+    asserts.assert(chunk[0] == 1);
+
+    return asserts.done();
+  }
+  #end
+
+  #if nodejs
+  public function toBufferView() {
+    var buf = js.node.Buffer.from([10, 20, 30, 40, 50]);
+    var chunk:Chunk = buf;
+    var out = chunk.toBuffer();
+    asserts.assert(out.length == 5);
+    asserts.assert(out[0] == 10);
+    asserts.assert(out == buf); // identity when full Buffer-backed leaf
+
+    var mid = chunk.slice(1, 4).toBuffer();
+    asserts.assert(mid.length == 3);
+    asserts.assert(mid[0] == 20);
+    asserts.assert(mid[2] == 40);
+    // Slice view aliases same pool; mutate source
+    buf[1] = 99;
+    asserts.assert(mid[0] == 99);
+
+    // ofBytes-backed: view without going through owned toBytes copy semantics for export
+    var bytes = haxe.io.Bytes.alloc(3);
+    bytes.set(0, 7);
+    bytes.set(1, 8);
+    bytes.set(2, 9);
+    var fromBytes = Chunk.ofBytes(bytes).toBuffer();
+    asserts.assert(fromBytes.length == 3);
+    asserts.assert(fromBytes[1] == 8);
+
+    // Compound still correct
+    var compound = Chunk.ofBuffer(js.node.Buffer.from([1, 2])) & Chunk.ofBuffer(js.node.Buffer.from([3, 4]));
+    var cbuf = compound.toBuffer();
+    asserts.assert(cbuf.length == 4);
+    asserts.assert(cbuf[0] == 1);
+    asserts.assert(cbuf[3] == 4);
+
+    // toBytes remains an owned copy
+    var owned = chunk.toBytes();
+    buf[0] = 0;
+    asserts.assert(owned.get(0) == 10);
+
     return asserts.done();
   }
   #end

@@ -78,16 +78,30 @@ abstract Chunk(ChunkObject) from ChunkObject to ChunkObject {
     return this.toBytes();
   
   #if (nodejs && !macro)
-  @:to public inline function toBuffer()
-    return js.node.Buffer.hxFromBytes(this.toBytes());
+  /**
+    Prefer a zero-copy Buffer view when this is a view-backed `ByteChunk`;
+    compound / other leaves still materialize via `toBytes()`.
+  **/
+  @:to public function toBuffer():js.node.Buffer
+    return switch #if haxe4 Std.downcast #else Std.instance #end (this, ByteChunk) {
+      case null: js.node.Buffer.hxFromBytes(this.toBytes());
+      case bc: bc.toBuffer();
+    }
   #end
   
   #if (js && !nodejs && !macro)
   @:to inline function castToBlob()
     return toBlob();
   
-  public inline function toBlob(?opt)
-    return new js.html.Blob([this.toBytes().getData()], opt);
+  /**
+    Blob from a contiguous view when possible (skips intermediate `toBytes()`).
+    The Blob constructor still copies for isolation.
+  **/
+  public function toBlob(?opt)
+    return switch #if haxe4 Std.downcast #else Std.instance #end (this, ByteChunk) {
+      case null: new js.html.Blob([this.toBytes().getData()], opt);
+      case bc: bc.toBlob(opt);
+    }
   #end
     
   static public function join(chunks:Array<Chunk>)
@@ -128,8 +142,15 @@ abstract Chunk(ChunkObject) from ChunkObject to ChunkObject {
   @:from public static inline function ofUint8Array(b:js.lib.Uint8Array):Chunk
     return ByteChunk.of(tink.chunk.js.BytesOfView.of(b));
 
-  @:to public inline function toArrayBuffer():js.lib.ArrayBuffer
-    return toBytes().getData();
+  /**
+    Prefer zero-copy when this leaf already spans its entire underlying AB;
+    subviews still use `ArrayBuffer.slice` (AB has no offset view).
+  **/
+  @:to public function toArrayBuffer():js.lib.ArrayBuffer
+    return switch #if haxe4 Std.downcast #else Std.instance #end (this, ByteChunk) {
+      case null: toBytes().getData();
+      case bc: bc.toArrayBuffer();
+    }
   #end
     
   #if (nodejs && !macro)

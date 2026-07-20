@@ -98,6 +98,66 @@ class ByteChunk extends ChunkBase implements ChunkObject {
     return wrapped.getString(from, getLength());
   }
 
+  #if nodejs
+  /**
+    Zero-copy Buffer view over this leaf when `data` is already a Buffer / Uint8Array /
+    ArrayBuffer. Does **not** go through `toBytes()` (which remains an owned copy).
+  **/
+  public function toBuffer():js.node.Buffer {
+    if (js.node.Buffer.isBuffer(data)) {
+      var buf:js.node.Buffer = cast data;
+      if (from == 0 && to == buf.length)
+        return buf;
+      return buf.subarray(from, to);
+    }
+    if (js.Syntax.instanceof(data, js.lib.Uint8Array)) {
+      var u8:js.lib.Uint8Array = cast data;
+      return js.node.Buffer.from(u8.buffer, u8.byteOffset + from, to - from);
+    }
+    var ab:js.lib.ArrayBuffer = cast data;
+    return js.node.Buffer.from(ab, from, to - from);
+  }
+  #end
+
+  #if (js && !nodejs)
+  /**
+    Prefer a zero-copy `ArrayBuffer` when this leaf already spans the entire
+    underlying buffer; otherwise `ArrayBuffer.slice` (unavoidable — AB has no
+    offset/length view). Does not go through `toBytes()`.
+  **/
+  public function toArrayBuffer():js.lib.ArrayBuffer {
+    if (js.Syntax.instanceof(data, js.lib.Uint8Array)) {
+      var u8:js.lib.Uint8Array = cast data;
+      var start = u8.byteOffset + from;
+      var len = to - from;
+      if (start == 0 && len == u8.buffer.byteLength)
+        return u8.buffer;
+      return u8.buffer.slice(start, start + len);
+    }
+    var ab:js.lib.ArrayBuffer = cast data;
+    if (from == 0 && to == ab.byteLength)
+      return ab;
+    return ab.slice(from, to);
+  }
+
+  /**
+    Build a Blob from a contiguous view (or AB) without an intermediate `toBytes()`
+    alloc. The Blob constructor still snapshots/copies for isolation.
+  **/
+  public function toBlob(?opt:Dynamic):js.html.Blob {
+    if (js.Syntax.instanceof(data, js.lib.Uint8Array)) {
+      var u8:js.lib.Uint8Array = cast data;
+      if (from == 0 && to == u8.byteLength)
+        return new js.html.Blob([u8], opt);
+      return new js.html.Blob([u8.subarray(from, to)], opt);
+    }
+    var ab:js.lib.ArrayBuffer = cast data;
+    if (from == 0 && to == ab.byteLength)
+      return new js.html.Blob([ab], opt);
+    return new js.html.Blob([new js.lib.Uint8Array(ab, from, to - from)], opt);
+  }
+  #end
+
   /**
     Wrap `b` as a leaf chunk. Always stores `b` in `wrapped` so JS view-backed
     `Bytes` (from `tink.chunk.js.BytesOfView`) never go through `Bytes.ofData` on

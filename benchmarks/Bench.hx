@@ -289,6 +289,44 @@ class TypedArraySuite {
 	@:name("ofDataView.sub.1m")
 	public function ofDataViewSub1m():Int
 		return Chunk.ofDataView(dvSub1m).length;
+
+	/** Chunk 3: full-buffer view → zero-copy AB when leaf spans entire buffer. */
+	@:name("toArrayBuffer.full.4k")
+	@:warmup(50)
+	@:iterations(10000)
+	public function toArrayBufferFull4k():Int {
+		final c = Chunk.ofUint8Array(u8Full4k);
+		return c.toArrayBuffer().byteLength;
+	}
+
+	/** Chunk 3: subview → ArrayBuffer.slice copy (AB has no offset view). */
+	@:name("toArrayBuffer.sub.4k")
+	@:warmup(50)
+	@:iterations(10000)
+	public function toArrayBufferSub4k():Int {
+		final c = Chunk.ofUint8Array(u8Sub4k);
+		return c.toArrayBuffer().byteLength;
+	}
+
+	/**
+		Chunk 3: Blob from view without intermediate `toBytes()`;
+		Blob constructor still snapshots for isolation.
+	**/
+	@:name("toBlob.full.4k")
+	@:warmup(50)
+	@:iterations(5000)
+	public function toBlobFull4k():Int {
+		final c = Chunk.ofUint8Array(u8Full4k);
+		return c.toBlob().size;
+	}
+
+	@:name("toBlob.sub.4k")
+	@:warmup(50)
+	@:iterations(5000)
+	public function toBlobSub4k():Int {
+		final c = Chunk.ofUint8Array(u8Sub4k);
+		return c.toBlob().size;
+	}
 }
 #end
 
@@ -296,7 +334,7 @@ class TypedArraySuite {
 /**
 	Node-only: `Chunk.ofBuffer` vs `ofBytes` at fixture sizes, plus
 	Buffer-backed hot paths (cursor/flatten, slice+getByte, toBytes, blitTo,
-	toBuffer — Chunk 0 baseline had flatten via BufferChunk `toBytes`).
+	toBuffer — Chunk 3: view-backed `toBuffer` avoids `toBytes()`).
 **/
 @:name("buffer")
 class BufferSuite {
@@ -307,6 +345,8 @@ class BufferSuite {
 	final buf4k:js.node.Buffer;
 	final buf1m:js.node.Buffer;
 	final chunk4k:Chunk;
+	final bytesChunk4k:Chunk;
+	final compound4k:Chunk;
 	final blitTarget:Bytes;
 
 	public function new() {
@@ -317,6 +357,8 @@ class BufferSuite {
 		buf4k = js.node.Buffer.hxFromBytes(bytes4k);
 		buf1m = js.node.Buffer.hxFromBytes(bytes1m);
 		chunk4k = Chunk.ofBuffer(buf4k);
+		bytesChunk4k = Chunk.ofBytes(bytes4k);
+		compound4k = Fixtures.compound(Fixtures.SIZE_4K);
 		blitTarget = Bytes.alloc(Fixtures.SIZE_4K);
 	}
 
@@ -383,10 +425,24 @@ class BufferSuite {
 		return blitTarget.get(0) + blitTarget.get(blitTarget.length - 1);
 	}
 
-	/** Today: `toBuffer` → `toBytes()` then `hxFromBytes` (double-copy baseline). */
+	/** Chunk 3: ofBuffer-backed → identity / view Buffer, no `toBytes()`. */
 	@:name("backed.toBuffer")
 	public function backedToBuffer():Int
 		return chunk4k.toBuffer().length;
+
+	/** Chunk 3: ofBytes leaf → `Buffer.from(ab, …)` view, no `toBytes()`. */
+	@:name("ofBytes.toBuffer")
+	@:warmup(50)
+	@:iterations(10000)
+	public function ofBytesToBuffer():Int
+		return bytesChunk4k.toBuffer().length;
+
+	/** Chunk 3: compound still materializes via `toBytes()` then `hxFromBytes`. */
+	@:name("compound.toBuffer")
+	@:warmup(50)
+	@:iterations(10000)
+	public function compoundToBuffer():Int
+		return compound4k.toBuffer().length;
 }
 #end
 
