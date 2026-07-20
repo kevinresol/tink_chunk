@@ -1,7 +1,7 @@
-# @install: lix --silent download "gh://github.com/back2dos/travix#2c5a3b7a236a183b7249c9edd4b8d3340a18a062" into travix/0.16.0/github/2c5a3b7a236a183b7249c9edd4b8d3340a18a062
-# @post-install: cd ${HAXE_LIBCACHE}/travix/0.16.0/github/2c5a3b7a236a183b7249c9edd4b8d3340a18a062 && haxe -cp src --run travix.PostDownload
-# @run: haxelib run-dir travix "${HAXE_LIBCACHE}/travix/0.16.0/github/2c5a3b7a236a183b7249c9edd4b8d3340a18a062"
+# @install: lix --silent download "gh://github.com/back2dos/travix#8141e9a868389b398fcbc0ce93432a38a768691c" into travix/0.16.0/github/8141e9a868389b398fcbc0ce93432a38a768691c
+# @post-install: cd ${HAXE_LIBCACHE}/travix/0.16.0/github/8141e9a868389b398fcbc0ce93432a38a768691c && haxe -cp src --run travix.PostDownload
+# @run: haxelib run-dir travix "${HAXE_LIBCACHE}/travix/0.16.0/github/8141e9a868389b398fcbc0ce93432a38a768691c"
 -lib tink_cli
--cp ${HAXE_LIBCACHE}/travix/0.16.0/github/2c5a3b7a236a183b7249c9edd4b8d3340a18a062/src
+-cp ${HAXE_LIBCACHE}/travix/0.16.0/github/8141e9a868389b398fcbc0ce93432a38a768691c/src
 -D travix=0.16.0
 --macro travix.Macro.setup()

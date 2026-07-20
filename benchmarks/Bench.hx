@@ -111,38 +111,26 @@ class ConstructionSuite {
 	}
 
 	@:name("ofBytes.64")
-	@:warmup(100)
-	@:iterations(100000)
 	public function ofBytes64():Int
 		return Chunk.ofBytes(bytes64).length;
 
 	@:name("ofBytes.4k")
-	@:warmup(100)
-	@:iterations(50000)
 	public function ofBytes4k():Int
 		return Chunk.ofBytes(bytes4k).length;
 
 	@:name("ofBytes.1m")
-	@:warmup(20)
-	@:iterations(5000)
 	public function ofBytes1m():Int
 		return Chunk.ofBytes(bytes1m).length;
 
 	@:name("ofString.64")
-	@:warmup(100)
-	@:iterations(100000)
 	public function ofString64():Int
 		return Chunk.ofString(str64).length;
 
 	@:name("ofString.4k")
-	@:warmup(50)
-	@:iterations(10000)
 	public function ofString4k():Int
 		return Chunk.ofString(str4k).length;
 
 	@:name("ofString.1m")
-	@:warmup(5)
-	@:iterations(200)
 	public function ofString1m():Int
 		return Chunk.ofString(str1m).length;
 }
@@ -163,8 +151,6 @@ class ConcatSuite {
 	}
 
 	@:name("manySmall")
-	@:warmup(50)
-	@:iterations(5000)
 	public function manySmall():Int {
 		var acc = Chunk.EMPTY;
 		for (p in parts)
@@ -173,8 +159,6 @@ class ConcatSuite {
 	}
 
 	@:name("join")
-	@:warmup(50)
-	@:iterations(5000)
 	public function join():Int
 		return Chunk.join(parts).length;
 }
@@ -200,38 +184,26 @@ class BufferSuite {
 	}
 
 	@:name("ofBuffer.64")
-	@:warmup(100)
-	@:iterations(100000)
 	public function ofBuffer64():Int
 		return Chunk.ofBuffer(buf64).length;
 
 	@:name("ofBytes.64")
-	@:warmup(100)
-	@:iterations(100000)
 	public function ofBytes64():Int
 		return Chunk.ofBytes(bytes64).length;
 
 	@:name("ofBuffer.4k")
-	@:warmup(100)
-	@:iterations(50000)
 	public function ofBuffer4k():Int
 		return Chunk.ofBuffer(buf4k).length;
 
 	@:name("ofBytes.4k")
-	@:warmup(100)
-	@:iterations(50000)
 	public function ofBytes4k():Int
 		return Chunk.ofBytes(bytes4k).length;
 
 	@:name("ofBuffer.1m")
-	@:warmup(20)
-	@:iterations(5000)
 	public function ofBuffer1m():Int
 		return Chunk.ofBuffer(buf1m).length;
 
 	@:name("ofBytes.1m")
-	@:warmup(20)
-	@:iterations(5000)
 	public function ofBytes1m():Int
 		return Chunk.ofBytes(bytes1m).length;
 }
@@ -254,32 +226,22 @@ class SliceSuite {
 	}
 
 	@:name("contiguous.slice")
-	@:warmup(50)
-	@:iterations(10000)
 	public function contiguousSlice():Int
 		return manySlices(contig, true);
 
 	@:name("contiguous.sub")
-	@:warmup(50)
-	@:iterations(10000)
 	public function contiguousSub():Int
 		return manySlices(contig, false);
 
 	@:name("compound.slice")
-	@:warmup(50)
-	@:iterations(5000)
 	public function compoundSlice():Int
 		return manySlices(compound, true);
 
 	@:name("compound.sub")
-	@:warmup(50)
-	@:iterations(5000)
 	public function compoundSub():Int
 		return manySlices(compound, false);
 
 	@:name("sliceThenConcat")
-	@:warmup(50)
-	@:iterations(2000)
 	public function sliceThenConcat():Int {
 		var acc = Chunk.EMPTY;
 		var pos = 0;
@@ -357,52 +319,36 @@ class MaterializationSuite {
 	}
 
 	@:name("contiguous.toBytes")
-	@:warmup(50)
-	@:iterations(10000)
 	public function contiguousToBytes():Int
 		return contig.toBytes().length;
 
 	@:name("contiguous.toString")
-	@:warmup(50)
-	@:iterations(5000)
 	public function contiguousToString():Int
 		return contigAscii.toString().length;
 
 	@:name("contiguous.toHex")
-	@:warmup(50)
-	@:iterations(2000)
 	public function contiguousToHex():Int
 		return contig.toHex().length;
 
 	@:name("contiguous.blitTo")
-	@:warmup(50)
-	@:iterations(10000)
 	public function contiguousBlitTo():Int {
 		contig.blitTo(blitTarget, 0);
 		return blitTarget.get(0) + blitTarget.get(blitTarget.length - 1);
 	}
 
 	@:name("compound.toBytes")
-	@:warmup(50)
-	@:iterations(5000)
 	public function compoundToBytes():Int
 		return compound.toBytes().length;
 
 	@:name("compound.toString")
-	@:warmup(50)
-	@:iterations(2000)
 	public function compoundToString():Int
 		return compoundAscii.toString().length;
 
 	@:name("compound.toHex")
-	@:warmup(50)
-	@:iterations(1000)
 	public function compoundToHex():Int
 		return compound.toHex().length;
 
 	@:name("compound.blitTo")
-	@:warmup(50)
-	@:iterations(5000)
 	public function compoundBlitTo():Int {
 		compound.blitTo(blitTarget, 0);
 		return blitTarget.get(0) + blitTarget.get(blitTarget.length - 1);
@@ -410,14 +356,10 @@ class MaterializationSuite {
 
 	#if nodejs
 	@:name("contiguous.toBuffer")
-	@:warmup(50)
-	@:iterations(10000)
 	public function contiguousToBuffer():Int
 		return contig.toBuffer().length;
 
 	@:name("compound.toBuffer")
-	@:warmup(50)
-	@:iterations(5000)
 	public function compoundToBuffer():Int
 		return compound.toBuffer().length;
 	#end
@@ -438,50 +380,34 @@ class ByteAccessSuite {
 	}
 
 	@:name("contiguous.getByte")
-	@:warmup(50)
-	@:iterations(2000)
 	public function contiguousGetByte():Int
 		return scanGetByte(contig);
 
 	@:name("contiguous.arrayAccess")
-	@:warmup(50)
-	@:iterations(2000)
 	public function contiguousArrayAccess():Int
 		return scanArrayAccess(contig);
 
 	@:name("compound.getByte")
-	@:warmup(20)
-	@:iterations(500)
 	public function compoundGetByte():Int
 		return scanGetByte(compound);
 
 	@:name("compound.arrayAccess")
-	@:warmup(20)
-	@:iterations(500)
 	public function compoundArrayAccess():Int
 		return scanArrayAccess(compound);
 
 	@:name("contiguous.iterator")
-	@:warmup(50)
-	@:iterations(2000)
 	public function contiguousIterator():Int
 		return scanIterator(contig);
 
 	@:name("compound.iterator")
-	@:warmup(50)
-	@:iterations(1000)
 	public function compoundIterator():Int
 		return scanIterator(compound);
 
 	@:name("contiguous.cursor")
-	@:warmup(50)
-	@:iterations(2000)
 	public function contiguousCursor():Int
 		return scanCursor(contig);
 
 	@:name("compound.cursor")
-	@:warmup(50)
-	@:iterations(1000)
 	public function compoundCursor():Int
 		return scanCursor(compound);
 
@@ -567,8 +493,6 @@ class CursorSuite {
 	}
 
 	@:name("compound.moveTo")
-	@:warmup(50)
-	@:iterations(5000)
 	public function compoundMoveTo():Int {
 		final cur = compound.cursor();
 		var sum = 0;
@@ -583,8 +507,6 @@ class CursorSuite {
 	}
 
 	@:name("compound.moveBy")
-	@:warmup(50)
-	@:iterations(5000)
 	public function compoundMoveBy():Int {
 		final cur = compound.cursor();
 		var sum = 0;
@@ -595,20 +517,14 @@ class CursorSuite {
 	}
 
 	@:name("seek.shortNeedle")
-	@:warmup(50)
-	@:iterations(5000)
 	public function seekShortNeedle():Int
 		return seekAll(seekShortData, SHORT_NEEDLE);
 
 	@:name("seek.longNeedle")
-	@:warmup(50)
-	@:iterations(2000)
 	public function seekLongNeedle():Int
 		return seekAll(seekLongData, LONG_NEEDLE);
 
 	@:name("sweep")
-	@:warmup(50)
-	@:iterations(2000)
 	public function sweepSeq():Int {
 		final cur = compound.cursor();
 		var sum = 0;
@@ -619,8 +535,6 @@ class CursorSuite {
 	}
 
 	@:name("sweepTo")
-	@:warmup(50)
-	@:iterations(2000)
 	public function sweepToSeq():Int {
 		// CursorTest: sweep then sweepTo — carve forward by absolute positions.
 		final cur = compound.cursor();
@@ -635,8 +549,6 @@ class CursorSuite {
 	}
 
 	@:name("flush")
-	@:warmup(50)
-	@:iterations(2000)
 	public function flushSeq():Int {
 		// Streaming: advance, flush left (returns removed + prune).
 		final cur = compound.cursor();
@@ -650,8 +562,6 @@ class CursorSuite {
 	}
 
 	@:name("prune")
-	@:warmup(50)
-	@:iterations(2000)
 	public function pruneSeq():Int {
 		final cur = compound.cursor();
 		var count = 0;
@@ -687,10 +597,13 @@ class CursorSuite {
 class ChunkToolsSuite {
 	/** Bytes covered per LE read stride (Double width; fits all smaller types). */
 	static inline var LE_STRIDE = 8;
+
 	/** Write-loop repetitions per bench iteration. */
 	static inline var WRITE_REPS = 256;
+
 	/** Pad from this size up to `PAD_TARGET`. */
 	static inline var PAD_BASE_LEN = 16;
+
 	static inline var PAD_TARGET = Fixtures.SIZE_4K;
 
 	final leData:Chunk;
@@ -726,8 +639,6 @@ class ChunkToolsSuite {
 	}
 
 	@:name("read.le")
-	@:warmup(50)
-	@:iterations(2000)
 	public function readLe():Int {
 		// Tight loop over UInt8…Int32 + Double at 8-byte strides.
 		// Note: readDoubleLE currently ignores `offset` (always reads 0/4);
@@ -750,8 +661,6 @@ class ChunkToolsSuite {
 	}
 
 	@:name("write.le")
-	@:warmup(50)
-	@:iterations(2000)
 	public function writeLe():Int {
 		var sum = 0;
 		for (i in 0...WRITE_REPS) {
@@ -769,8 +678,6 @@ class ChunkToolsSuite {
 	}
 
 	@:name("readNullTerminatedString")
-	@:warmup(50)
-	@:iterations(5000)
 	public function readNullTerminatedString():Int {
 		var sum = 0;
 		for (off in cstringOffsets)
@@ -779,14 +686,10 @@ class ChunkToolsSuite {
 	}
 
 	@:name("lpad")
-	@:warmup(50)
-	@:iterations(2000)
 	public function lpad():Int
 		return padBase.lpad(pad, PAD_TARGET).length;
 
 	@:name("rpad")
-	@:warmup(50)
-	@:iterations(2000)
 	public function rpad():Int
 		return padBase.rpad(pad, PAD_TARGET).length;
 }
@@ -839,26 +742,18 @@ class EqualitySuite {
 	}
 
 	@:name("contiguous.chunk")
-	@:warmup(50)
-	@:iterations(5000)
 	public function contiguousChunk():Int
 		return (contigA == contigB ? 1 : 0) + contigA.length;
 
 	@:name("contiguous.bytes")
-	@:warmup(50)
-	@:iterations(5000)
 	public function contiguousBytes():Int
 		return (contigA == contigBytes ? 1 : 0) + contigA.length;
 
 	@:name("compound.chunk")
-	@:warmup(50)
-	@:iterations(2000)
 	public function compoundChunk():Int
 		return (compoundA == compoundB ? 1 : 0) + compoundA.length;
 
 	@:name("compound.bytes")
-	@:warmup(50)
-	@:iterations(2000)
 	public function compoundBytesEq():Int
 		return (compoundA == compoundBytes ? 1 : 0) + compoundA.length;
 }

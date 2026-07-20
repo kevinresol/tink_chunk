@@ -1,8 +1,8 @@
-# @run: haxelib run-dir why-benchkit "${SCOPE_DIR}/../why-benchkit"
--lib travix
--lib tink_cli
+# @install: lix --silent download "gh://github.com/why-haxe/why-benchkit#41b1aace20bbd48810eafb38f546dc69ee006a7c" into why-benchkit/0.0.1/github/41b1aace20bbd48810eafb38f546dc69ee006a7c
+# @run: haxelib run-dir why-benchkit "${HAXE_LIBCACHE}/why-benchkit/0.0.1/github/41b1aace20bbd48810eafb38f546dc69ee006a7c"
 -lib hx3compat
+-lib tink_cli
+-lib travix
 -lib why-unit
--cp ${SCOPE_DIR}/../why-benchkit/src
+-cp ${HAXE_LIBCACHE}/why-benchkit/0.0.1/github/41b1aace20bbd48810eafb38f546dc69ee006a7c/src
 -D why-benchkit=0.0.1
---macro Sys.println("haxe_libraries/why-benchkit.hxml:6: [Warning] Using dev version of library why-benchkit")
