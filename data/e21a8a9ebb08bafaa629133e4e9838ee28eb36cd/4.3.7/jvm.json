@@ -1,0 +1,324 @@
+{
+  "haxeVersion": "4.3.7",
+  "results": [
+    {
+      "name": "construction",
+      "results": [
+        {
+          "duration": 129.99987602233887,
+          "name": "ofBytes.64",
+          "warmup": 1000000000,
+          "iterations": 65525127
+        },
+        {
+          "duration": 237.99991607666016,
+          "name": "ofBytes.4k",
+          "warmup": 16498687,
+          "iterations": 65532938
+        },
+        {
+          "duration": 315.99998474121094,
+          "name": "ofBytes.1m",
+          "warmup": 12615679,
+          "iterations": 65532938
+        },
+        {
+          "duration": 247.999906539917,
+          "name": "ofString.64",
+          "warmup": 795135,
+          "iterations": 16383235
+        },
+        {
+          "duration": 187.99996376037598,
+          "name": "ofString.4k",
+          "warmup": 51199,
+          "iterations": 682662
+        },
+        {
+          "duration": 154.9999713897705,
+          "name": "ofString.1m",
+          "warmup": 5440,
+          "iterations": 2000
+        }
+      ]
+    },
+    {
+      "name": "concat",
+      "results": [
+        {
+          "duration": 1.9998550415039062,
+          "name": "manySmall",
+          "warmup": 3090,
+          "iterations": 250
+        },
+        {
+          "duration": 248.99983406066895,
+          "name": "join",
+          "warmup": 2247,
+          "iterations": 31995
+        }
+      ]
+    },
+    {
+      "name": "slice",
+      "results": [
+        {
+          "duration": 36.99994087219238,
+          "name": "contiguous.slice",
+          "warmup": 14768383,
+          "iterations": 511916
+        },
+        {
+          "duration": 299.9999523162842,
+          "name": "contiguous.sub",
+          "warmup": 34873727,
+          "iterations": 4095321
+        },
+        {
+          "duration": 95.00002861022949,
+          "name": "compound.slice",
+          "warmup": 41,
+          "iterations": 1000
+        },
+        {
+          "duration": 188.99989128112793,
+          "name": "compound.sub",
+          "warmup": 19551,
+          "iterations": 8000
+        },
+        {
+          "duration": 254.99987602233887,
+          "name": "sliceThenConcat",
+          "warmup": 2601,
+          "iterations": 2000
+        }
+      ]
+    },
+    {
+      "name": "materialize",
+      "results": [
+        {
+          "duration": 99.99990463256836,
+          "name": "contiguous.toBytes",
+          "warmup": 202751,
+          "iterations": 511916
+        },
+        {
+          "duration": 184.00001525878906,
+          "name": "contiguous.toString",
+          "warmup": 64767,
+          "iterations": 682662
+        },
+        {
+          "duration": 59.00001525878906,
+          "name": "contiguous.toHex",
+          "warmup": 58,
+          "iterations": 1001
+        },
+        {
+          "duration": 121.99997901916504,
+          "name": "contiguous.blitTo",
+          "warmup": 180287,
+          "iterations": 2047661
+        },
+        {
+          "duration": 212.99982070922852,
+          "name": "compound.toBytes",
+          "warmup": 6911,
+          "iterations": 127995
+        },
+        {
+          "duration": 31.999826431274414,
+          "name": "compound.toString",
+          "warmup": 11327,
+          "iterations": 15998
+        },
+        {
+          "duration": 313.99989128112793,
+          "name": "compound.toHex",
+          "warmup": 76351,
+          "iterations": 7999
+        },
+        {
+          "duration": 174.99995231628418,
+          "name": "compound.blitTo",
+          "warmup": 18943,
+          "iterations": 127979
+        }
+      ]
+    },
+    {
+      "name": "byteAccess",
+      "results": [
+        {
+          "duration": 189.99981880187988,
+          "name": "contiguous.getByte",
+          "warmup": 12835,
+          "iterations": 127979
+        },
+        {
+          "duration": 190.00005722045898,
+          "name": "contiguous.arrayAccess",
+          "warmup": 11207,
+          "iterations": 127995
+        },
+        {
+          "duration": 184.00001525878906,
+          "name": "compound.getByte",
+          "warmup": 27,
+          "iterations": 250
+        },
+        {
+          "duration": 184.00001525878906,
+          "name": "compound.arrayAccess",
+          "warmup": 9,
+          "iterations": 250
+        },
+        {
+          "duration": 23.000001907348633,
+          "name": "contiguous.iterator",
+          "warmup": 1575,
+          "iterations": 2000
+        },
+        {
+          "duration": 146.99983596801758,
+          "name": "compound.iterator",
+          "warmup": 178063,
+          "iterations": 16000
+        },
+        {
+          "duration": 171.00000381469727,
+          "name": "contiguous.cursor",
+          "warmup": 10255,
+          "iterations": 16000
+        },
+        {
+          "duration": 36.00001335144043,
+          "name": "compound.cursor",
+          "warmup": 351,
+          "iterations": 4000
+        }
+      ]
+    },
+    {
+      "name": "cursor",
+      "results": [
+        {
+          "duration": 255.00011444091797,
+          "name": "compound.moveTo",
+          "warmup": 167,
+          "iterations": 31999
+        },
+        {
+          "duration": 256.9999694824219,
+          "name": "compound.moveBy",
+          "warmup": 4223,
+          "iterations": 31995
+        },
+        {
+          "duration": 132.99989700317383,
+          "name": "seek.shortNeedle",
+          "warmup": 905,
+          "iterations": 4000
+        },
+        {
+          "duration": 170.0000762939453,
+          "name": "seek.longNeedle",
+          "warmup": 355,
+          "iterations": 8000
+        },
+        {
+          "duration": 144.99998092651367,
+          "name": "sweep",
+          "warmup": 41,
+          "iterations": 500
+        },
+        {
+          "duration": 280.99989891052246,
+          "name": "sweepTo",
+          "warmup": 151,
+          "iterations": 1000
+        },
+        {
+          "duration": 286.9999408721924,
+          "name": "flush",
+          "warmup": 222159,
+          "iterations": 31999
+        },
+        {
+          "duration": 217.00000762939453,
+          "name": "prune",
+          "warmup": 772096,
+          "iterations": 63998
+        }
+      ]
+    },
+    {
+      "name": "chunkTools",
+      "results": [
+        {
+          "duration": 10.999917984008789,
+          "name": "read.le",
+          "warmup": 105,
+          "iterations": 1000
+        },
+        {
+          "duration": 70.9998607635498,
+          "name": "write.le",
+          "warmup": 81,
+          "iterations": 4000
+        },
+        {
+          "duration": 187.99996376037598,
+          "name": "readNullTerminatedString",
+          "warmup": 88,
+          "iterations": 2000
+        },
+        {
+          "duration": 179.99982833862305,
+          "name": "lpad",
+          "warmup": 3395,
+          "iterations": 1000
+        },
+        {
+          "duration": 209.0001106262207,
+          "name": "rpad",
+          "warmup": 10,
+          "iterations": 167
+        }
+      ]
+    },
+    {
+      "name": "equality",
+      "results": [
+        {
+          "duration": 184.00001525878906,
+          "name": "contiguous.chunk",
+          "warmup": 49679,
+          "iterations": 341331
+        },
+        {
+          "duration": 141.9999599456787,
+          "name": "contiguous.bytes",
+          "warmup": 61439,
+          "iterations": 255958
+        },
+        {
+          "duration": 271.9998359680176,
+          "name": "compound.chunk",
+          "warmup": 3711,
+          "iterations": 63990
+        },
+        {
+          "duration": 151.99995040893555,
+          "name": "compound.bytes",
+          "warmup": 128575,
+          "iterations": 63990
+        }
+      ]
+    }
+  ],
+  "commitHash": "e21a8a9ebb08bafaa629133e4e9838ee28eb36cd",
+  "target": "java",
+  "timestamp": 1.784528603222E12
+}
