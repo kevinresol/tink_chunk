@@ -7,33 +7,33 @@ This library provides an abstraction for readonly binary data, that can be slice
 
 ```haxe
 abstract Chunk {
-  
-  var length(get, never):Int;    
+
+  var length(get, never):Int;
   function concat(that:Chunk):Chunk;
-    
+
   function cursor():ChunkCursor;//see below
   function iterator():Iterator;
-      
-  function slice(from:Int, to:Int):Chunk;    
+
+  function slice(from:Int, to:Int):Chunk;
   function blitTo(target:Bytes, offset:Int):Void;
-  
-  static var EMPTY(default, null):Chunk;  
-  
+
+  static var EMPTY(default, null):Chunk;
+
   //Some implicit conversions:
-  
+
   @:to function toString():String;
   @:to function toBytes():Bytes;
-    
+
   @:from static private function ofBytes(b:Bytes):Chunk;
   @:from static private function ofString(s:String):Chunk;
-    
+
   //A few defitions for `&` to concatenate with other chunks but also strings and bytes
-  
-  @:op(a & b) static private function catChunk(a:Chunk, b:Chunk):Chunk;    
+
+  @:op(a & b) static private function catChunk(a:Chunk, b:Chunk):Chunk;
   @:op(a & b) static private function rcatString(a:Chunk, b:String):Chunk;
   @:op(a & b) static private function lcatString(a:String, b:Chunk):Chunk;
   @:op(a & b) static private function lcatBytes(a:Bytes, b:Chunk):Chunk;
-  @:op(a & b) static private function rcatBytes(a:Chunk, b:Bytes):Chunk; 
+  @:op(a & b) static private function rcatBytes(a:Chunk, b:Bytes):Chunk;
 }
 
 class ChunkCursor {
@@ -46,12 +46,18 @@ class ChunkCursor {
 
 The cursor is not unlike a normal iterator. It's API will however be expanded for seeking and other niceties. To iterate over just a part of a chunk just grab the `slice` you need first and then create a cursor or iterator.
 
+## JS typed arrays (`ofUint8Array` / `ofDataView`)
+
+On browser JS, `Chunk.ofUint8Array` and `Chunk.ofDataView` wrap the view as a `ByteChunk` **without copying** (same aliasing model as `ofBytes`: mutations to the underlying buffer are visible through the chunk and vice versa). Older versions isolated via `ArrayBuffer.slice`; call `toBytes()` when you need an owned copy.
+
+Implementation notes (JS only): the view→`Bytes` bridge mirrors hxnodejs `Helper.bytesOfBuffer` and annotates the **view**, not the shared `ArrayBuffer`. Hacked `Bytes.getData()` may return the view itself rather than a full pool buffer.
+
 ## Benchmarks
 
 Hot-path benches live in [`benchmarks/`](benchmarks/) and run through [why-benchkit](https://github.com/kevinresol/why-benchkit) (see [`bench.hxml`](bench.hxml)). Full matrix and suite roadmap: [`benchmarks/ROADMAP.md`](benchmarks/ROADMAP.md).
 
 ```bash
-lix run why-benchkit run --targets interp,neko,python,node,lua,cpp,jvm --json-dir=bench-out
+lix run why-benchkit run --targets interp,neko,python,node,jvm --json-dir=bench-out
 ```
 
 Console always prints a per-suite summary. With `--json-dir`, results land under `bench-out/<git-sha>/<haxe>/<target>.json` when the tree is clean, or `bench-out/_dirty/…` when dirty (`bench-out/` is gitignored).

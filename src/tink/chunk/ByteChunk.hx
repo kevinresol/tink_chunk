@@ -45,7 +45,13 @@ class ByteChunk extends ChunkBase implements ChunkObject {
     return
       if (to <= from) null;
       else if (to == this.getLength() && from == 0) this;
-      else new ByteChunk(data, this.from + from, to + this.from);
+      else {
+        // Keep the same `wrapped` Bytes so JS view-backed leaves never go through
+        // `Bytes.ofData` on a view-as-`getData()` object (see `of` / BytesOfView).
+        var ret = new ByteChunk(data, this.from + from, to + this.from);
+        ret.wrapped = this.wrapped;
+        return ret;
+      }
   }
 
   public function slice(from:Int, to:Int):Chunk
@@ -64,6 +70,11 @@ class ByteChunk extends ChunkBase implements ChunkObject {
   public function toString():String
     return wrapped.getString(from, getLength());
 
+  /**
+    Wrap `b` as a leaf chunk. Always stores `b` in `wrapped` so JS view-backed
+    `Bytes` (from `tink.chunk.js.BytesOfView`) never go through `Bytes.ofData` on
+    a view-as-`getData()` object. Aliases `b`'s storage; `toBytes()` still copies.
+  **/
   static public function of(b:Bytes):Chunk {
     if (b.length == 0)
       return Chunk.EMPTY;

@@ -31,6 +31,27 @@ class ChunkTest {
     var chunk:Chunk = arr;
     for(i in 0...4) asserts.assert(chunk[i] == 2 + i);
     asserts.assert(chunk.length == 4);
+
+    // Sub-slice of a view-backed chunk must keep length/bytes correct
+    var mid = chunk.slice(1, 3);
+    asserts.assert(mid.length == 2);
+    asserts.assert(mid[0] == 3);
+    asserts.assert(mid[1] == 4);
+
+    // toBytes() is an owned copy; mutating the source view must not affect it
+    var owned = chunk.toBytes();
+    asserts.assert(owned.length == 4);
+    asserts.assert(owned.get(0) == 2);
+    arr[0] = 99;
+    asserts.assert(chunk[0] == 99); // alias
+    asserts.assert(owned.get(0) == 2); // copy isolated
+
+    // Mid-slice toBytes still correct after wrap path
+    var midBytes = mid.toBytes();
+    asserts.assert(midBytes.length == 2);
+    asserts.assert(midBytes.get(0) == 3);
+    asserts.assert(midBytes.get(1) == 4);
+
     return asserts.done();
   }
   #end
