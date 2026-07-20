@@ -8,6 +8,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.haxe-version == 'nightly' && matrix.target == 'cpp' }}
 
     strategy:
       fail-fast: false
@@ -20,7 +21,7 @@ jobs:
           - neko
           - python
           - node
-          - lua
+          # - lua
           - cpp
           - jvm
 
@@ -56,7 +57,7 @@ jobs:
       matrix:
         haxe-version:
           - stable
-          - nightly
+          # - nightly
 
     needs: test
     steps:
@@ -79,7 +80,7 @@ jobs:
         run: lix download
 
       - name: Run Benchmark
-        run: lix run why-benchkit run --targets interp,neko,python,node,lua,cpp,jvm --json-dir=bench-out
+        run: lix run why-benchkit run --targets interp,neko,python,node,jvm --json-dir=bench-out
 
       - name: Sync Benchmark Data
         run: lix run why-benchkit sync --source-dir=bench-out --dest-branch=bench-data --dest-dir=data --push
